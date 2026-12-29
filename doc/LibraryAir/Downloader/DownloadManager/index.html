@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Downloader::DownloadManager: download queue authority"><title>LibraryAir::Downloader::DownloadManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module DownloadManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Download<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairdownloaderdownloadmanager-download-queue-authority" title="LibraryAir::Downloader::DownloadManager: download queue authority">LibraryAir::Downloader::DownloadManager: download queue authority</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Downloader</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Downloader</a></div><h1>Module <span>Download<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Downloader/DownloadManager.rs.html#1-150">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairdownloaderdownloadmanager-download-queue-authority"><a class="doc-anchor" href="#libraryairdownloaderdownloadmanager-download-queue-authority">§</a>LibraryAir::Downloader::DownloadManager: download queue authority</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Struct::new(&lt;AppState&gt;) -&gt; Result&lt;Self&gt;</code>: manager using the downloader
+section of <code>&lt;AppState&gt;</code> for the cache directory and timeout; creates the
+cache directory, a secured HTTP client, a 100 MB/s token bucket and a
+5-permit concurrency limiter, and marks the <code>downloader</code> service
+<code>Running</code>.</li>
+<li><code>DownloadFileWithConfig(&amp;self, &lt;Config&gt;) -&gt; Result&lt;DownloadResult&gt;</code>:
+validates the URL and destination, registers the download, checks disk
+space when enabled, downloads with retry and circuit breaking, verifies
+the checksum when configured, and marks the download <code>Completed</code> or
+<code>Failed</code>.</li>
+<li><code>DownloadFile(&amp;self, &lt;URL&gt;, &lt;Destination&gt;, &lt;Checksum&gt;)</code>: the same path
+with <code>MaxRetries</code> and <code>TimeoutSecs</code> taken from the live <code>Downloader</code>
+section.</li>
+<li><code>VerifyChecksum(&amp;self, &lt;File&gt;, &lt;Expected&gt;) -&gt; Result&lt;()&gt;</code> and
+<code>CalculateChecksum(&amp;self, &lt;File&gt;) -&gt; Result&lt;String&gt;</code>: SHA-256 comparison
+(case-insensitive, optional <code>sha256:</code> prefix) and computation.</li>
+<li><code>QueueDownload(&amp;self, &lt;URL&gt;, &lt;Destination&gt;, &lt;Checksum&gt;, &lt;Priority&gt;) -&gt; Result&lt;String&gt;</code>: appends an entry and sorts the queue by descending
+priority then <code>AddedAt</code>; <code>ProcessQueue(&amp;self) -&gt; Result&lt;Option&lt;String&gt;&gt;</code>
+pops one entry and spawns its download.</li>
+<li><code>CancelDownload</code>/<code>PauseDownload</code>/<code>ResumeDownload</code>: set the download’s
+state; a cancelled transfer removes its <code>.tmp</code> file.</li>
+<li><code>DownloadFileWithChunks(&amp;self, &lt;URL&gt;, &lt;Destination&gt;, &lt;Checksum&gt;, &lt;ChunkSizeMb&gt;) -&gt; Result&lt;DownloadResult&gt;</code>: for files of at least 50 MiB,
+fetches ranges in parallel and reassembles them; smaller files go through
+<code>DownloadFile</code>; a zero chunk size is refused with <code>AirError::Validation</code>.</li>
+<li><code>MUST NOT</code> report a failed or unverified download as <code>Completed</code>
+(mechanism: <code>UpdateDownloadStatus(Failed)</code> on the error branch).</li>
+<li><code>MUST</code> re-read the live <code>Downloader</code> section for the cache directory, HTTP
+client timeout, <code>Enabled</code> gate and per-download retry/timeout settings; a
+disabled live section refuses new downloads with
+<code>AirError::Configuration</code>; the cache directory is expanded and created
+when missing, and the HTTP client is rebuilt when <code>DownloadTimeoutSecs</code>
+changed.</li>
+<li>Refuses a URL whose scheme is not <code>http</code>/<code>https</code> or that has no host
+(mechanism: <code>Result</code> from <code>ValidateAndSanitizeURL</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li><code>ValidateDiskSpace</code> canonicalises the destination path, so with
+<code>ValidateDiskSpace</code> enabled a destination that does not exist yet fails
+with <code>FileSystem</code>.</li>
+<li>Each <code>DownloadWithRetry</code> call builds a fresh circuit breaker, so it cannot
+trip across downloads.</li>
+<li><code>ProcessQueue</code> spawns <code>DownloadFileWithConfig</code>, which generates its own
+download id, so the queued id is not the one used for status updates.</li>
+<li><code>StartBackgroundTasks</code> stores the loop’s <code>AbortHandle</code>;
+<code>StopBackgroundTasks</code> aborts the loop, cancels <code>Downloading</code> entries and
+marks the <code>downloader</code> service <code>Stopped</code>.</li>
+<li>No progress callbacks are invoked; progress is stored on <code>DownloadStatus</code>.</li>
+<li><code>SetMaxConcurrentDownloads</code> clamps to <code>[1, 20]</code> and <code>SetBandwidthLimit</code>
+clamps to <code>[1, 1000]</code> MB/s.</li>
+<li>The <code>ConcurrentLimiter</code> permit count is still fixed at startup (5) and is
+changed only by <code>SetMaxConcurrentDownloads</code>, not by live configuration.</li>
+<li>Localhost and private-range hosts are rejected only in release builds;
+debug builds allow them.</li>
+<li>Implementation detail: <code>ExpectedChecksumFromConfig</code> is a private helper
+used only by <code>DownloadWithRetry</code>; <code>ParallelDownloadResult</code> is unused.</li>
+<li><code>Default for DownloadStatistics</code> is implemented in this file rather than
+beside <code>DownloadStatistics</code> in <code>Downloader::Type</code>.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="ChunkInfo/index.html" title="mod LibraryAir::Downloader::DownloadManager::ChunkInfo">Chunk<wbr>Info</a></dt><dt><a class="mod" href="ExpectedChecksumFromConfig/index.html" title="mod LibraryAir::Downloader::DownloadManager::ExpectedChecksumFromConfig">Expected<wbr>Checksum<wbr>From<wbr>Config</a></dt><dt><a class="mod" href="ImplDefault/index.html" title="mod LibraryAir::Downloader::DownloadManager::ImplDefault">Impl<wbr>Default</a></dt><dt><a class="mod" href="Methods/index.html" title="mod LibraryAir::Downloader::DownloadManager::Methods">Methods</a></dt><dd>Methods: grouped children</dd><dt><a class="mod" href="ParallelDownloadResult/index.html" title="mod LibraryAir::Downloader::DownloadManager::ParallelDownloadResult">Parallel<wbr>Download<wbr>Result</a></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Downloader::DownloadManager::Struct">Struct</a></dt><dd>Download manager: queue, transfers, retries, verification and statistics.</dd></dl></section></div></main></body></html>

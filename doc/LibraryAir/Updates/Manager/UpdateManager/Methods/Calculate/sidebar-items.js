@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CalculateCRC32","CalculateFileChecksum","CalculateMd5","CalculateSHA512","CancelDownload","CompareVersions","GetStatus","ResumableSession"]};

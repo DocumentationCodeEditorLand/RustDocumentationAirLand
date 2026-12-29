@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["Derive","New"],"struct":["Struct"]};

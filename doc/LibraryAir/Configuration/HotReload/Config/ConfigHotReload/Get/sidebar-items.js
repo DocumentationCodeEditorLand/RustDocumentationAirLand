@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["GetConfigPath","GetDebounceDelay","GetLastReloadDuration","GetStats","IsEnabled","SetAutoRollback","SetDebounceDelay","SubscribeChanges"]};

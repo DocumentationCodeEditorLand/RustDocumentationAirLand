@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["SecurityAuditor","SecurityEvent","SecurityEventType","SecuritySeverity"]};

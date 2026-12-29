@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Logging::ContextLogger: context-aware structured logger"><title>LibraryAir::Logging::ContextLogger - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module ContextLogger</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Context<wbr>Logger</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairloggingcontextlogger-context-aware-structured-logger" title="LibraryAir::Logging::ContextLogger: context-aware structured logger">LibraryAir::Logging::ContextLogger: context-aware structured logger</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Logging</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Logging</a></div><h1>Module <span>Context<wbr>Logger</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Logging/ContextLogger.rs.html#1-84">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairloggingcontextlogger-context-aware-structured-logger"><a class="doc-anchor" href="#libraryairloggingcontextlogger-context-aware-structured-logger">§</a>LibraryAir::Logging::ContextLogger: context-aware structured logger</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>ContextLogger::New(&lt;JSON&gt;, &lt;LogFilePath&gt;) -&gt; Self</code>: logger with the given
+output flags and a default sensitive-data filter.</li>
+<li><code>ContextLogger::WithRotation(&lt;JSON&gt;, &lt;LogFilePath&gt;, &lt;RotationConfig&gt;) -&gt; Result&lt;Self&gt;</code>: validates and stores the rotation configuration.</li>
+<li><code>ContextLogger::WithSensitiveFilter(Self, &lt;Config&gt;) -&gt; Result&lt;Self&gt;</code>:
+replaces the filter with one built from <code>Config</code>.</li>
+<li><code>ContextLogger::WithLevel(Self, Option&lt;String&gt;) -&gt; Self</code>: stores the
+configured log level (empty values are ignored).</li>
+<li><code>ContextLogger::Initialize(&amp;self) -&gt; Result&lt;()&gt;</code>: installs the global
+<code>tracing</code> subscriber once per logger (JSON or text to stderr, plus an
+optional rotating file appender at <code>LogFilePath</code>) and logs the result. The
+file appender’s <code>WorkerGuard</code> is retained in a process-wide static so the
+non-blocking writer keeps running after <code>Initialize</code> returns.</li>
+<li><code>Info</code>, <code>Debug</code>, <code>Warn</code> and <code>Error(&amp;self, &lt;Message&gt;)</code>: filter the message
+and log it through <code>dev_log!</code>, prefixed with the current <code>LogContext</code>
+fields when set.</li>
+<li><code>GetLogger() -&gt; &amp;'static ContextLogger</code>: global instance, defaulting to
+text output with no file.</li>
+<li><code>ShutdownLogger()</code>: drops the retained file-writer guard so pending
+non-blocking log lines are flushed before process exit.</li>
+<li><code>InitializeLogger</code>, <code>InitializeLoggerWithLevel</code>,
+<code>InitializeLoggerWithRotation</code> and <code>InitializeLoggerWithRotationAndLevel</code>:
+build, initialize and store the global logger.</li>
+<li>Refuses an invalid rotation or sensitive-data configuration:
+<code>WithRotation</code> and <code>WithSensitiveFilter</code> return <code>Result</code> errors
+(mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Without a <code>rotation_config</code> the file appender is
+<code>tracing_appender::rolling::daily</code>; with one, a <code>RotatingFileWriter</code> built
+on <code>LogManager</code> applies <code>MaxFileSizeBytes</code>, <code>MaxFiles</code>, <code>Compress</code> and the
+<code>Daily</code>/<code>Hourly</code>/<code>Minutely</code>/<code>Never</code> rotation strategy.</li>
+<li><code>log_level</code> is used as an <code>EnvFilter</code> directive when set; when it is unset
+the logger falls back to <code>RUST_LOG</code> plus an <code>INFO</code> directive.</li>
+<li><code>Initialize</code> calls <code>registry.init()</code>, which panics if a global subscriber
+was already installed by another path.</li>
+<li><code>Info</code>, <code>Debug</code>, <code>Warn</code> and <code>Error</code> do not emit <code>tracing</code> events and do
+not filter by level; <code>Info</code> and <code>Debug</code> produce identical output.</li>
+<li><code>InitializeLogger</code> and <code>InitializeLoggerWithRotation</code> ignore the result of
+storing the logger, so an already-set global instance stays.</li>
+<li>The <code>initialized</code> flag is per <code>ContextLogger</code> instance, not global. It is
+claimed before the subscriber is installed, so a panicking or failed
+install leaves it set and a retry returns <code>Ok</code> without installing again.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Context/index.html" title="mod LibraryAir::Logging::ContextLogger::Context">Context</a></dt><dd>Context: grouped children</dd><dt><a class="mod" href="Get/index.html" title="mod LibraryAir::Logging::ContextLogger::Get">Get</a></dt><dd>Get: grouped children</dd></dl></section></div></main></body></html>

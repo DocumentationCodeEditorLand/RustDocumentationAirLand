@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Configuration::HotReload: live configuration reload"><title>LibraryAir::Configuration::HotReload - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module HotReload</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module HotReload</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairconfigurationhotreload-live-configuration-reload" title="LibraryAir::Configuration::HotReload: live configuration reload">LibraryAir::Configuration::HotReload: live configuration reload</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Configuration</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Configuration</a></div><h1>Module <span>HotReload</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Configuration/HotReload.rs.html#1-234">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairconfigurationhotreload-live-configuration-reload"><a class="doc-anchor" href="#libraryairconfigurationhotreload-live-configuration-reload">§</a>LibraryAir::Configuration::HotReload: live configuration reload</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>ConfigHotReload::New(&lt;ConfigPath&gt;, &lt;InitialConfig&gt;) -&gt; Result&lt;Self&gt;</code>:
+stores the initial configuration, hashes it and starts the reload request
+processor.</li>
+<li><code>Reload(&amp;self) -&gt; Result&lt;()&gt;</code>: re-reads the file, applies the same <code>AIR_*</code>
+environment overrides and schema validation as startup, validates with
+every registered validator (higher <code>priority</code> first), returns early when
+the hash is unchanged, otherwise swaps the active configuration, records
+the diff and broadcasts a <code>ConfigChangeEvent</code>; retries up to <code>max_retries</code>
+with exponential backoff, then rolls back when auto-rollback is on.</li>
+<li><code>Rollback(&amp;self) -&gt; Result&lt;()&gt;</code>: validates the previous configuration,
+makes it active again, records the rollback and broadcasts an event.</li>
+<li><code>SetValue(&amp;self, &lt;Path&gt;, &lt;Value&gt;) -&gt; Result&lt;()&gt;</code>: changes one known dotted
+path, validates, writes the file and calls <code>Reload</code>.</li>
+<li><code>GetValue(&amp;self, &lt;Path&gt;) -&gt; Result&lt;Value&gt;</code>: reads a dotted path, matching
+serde field names through <code>ToPathSegment</code>.</li>
+<li><code>SubscribeChanges(&amp;self) -&gt; Receiver&lt;ConfigChangeEvent&gt;</code>: broadcast
+receiver for change events.</li>
+<li><code>EnableFileWatching(&amp;mut self) -&gt; Result&lt;()&gt;</code>: watches the configuration
+directory and sends <code>ReloadRequest::FileChange</code> when the file changes.</li>
+<li>The reload request processor debounces each <code>Manual</code>, <code>Signal</code>,
+<code>FileChange</code> and <code>Periodic</code> request by the current debounce delay (500 ms
+until <code>SetDebounceDelay</code> changes it) and then calls <code>Reload</code>, logging a
+failed reload and continuing.</li>
+<li><code>SetDebounceDelay(&amp;self, &lt;Delay&gt;)</code> and <code>GetDebounceDelay(&amp;self) -&gt; Duration</code>: write and read the shared debounce delay the running processor
+consults on each request.</li>
+<li><code>MUST</code> validate a candidate configuration before it becomes active
+(mechanism: <code>ValidateConfig</code> in <code>AttemptReload</code>).</li>
+<li><code>MUST NOT</code> swap in an unchanged configuration: an equal hash returns early
+(mechanism: <code>ComputeHash</code> comparison).</li>
+<li>Refuses an unknown dotted path in <code>SetValue</code> (mechanism: <code>Result</code> from
+<code>SetConfigValue</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>No signal handler lives here: <code>ReloadRequest::Signal</code> is only a request
+variant. The processor spawned by <code>New</code> debounces each request and then
+calls <code>Reload</code>; a failed reload is logged and rolled back according to
+<code>auto_rollback_enabled</code>.</li>
+<li><code>DisableFileWatching</code> aborts the watcher task and drops its OS watcher;
+re-enabling creates a new watcher and task.</li>
+<li><code>SetDebounceDelay</code> affects requests processed after the write; a request
+already sleeping in the processor keeps the delay it read.</li>
+<li><code>SetValue</code> writes the file before reloading, so a failed reload leaves the
+file changed. A path whose environment variable is set is refused before
+the write: persisting an env-overridden value would be overwritten by the
+next reload anyway, so the caller is told which variable owns it.</li>
+<li><code>ComputeChanges</code> reports only keys present in the new configuration;
+removed fields are not recorded.</li>
+<li>A hot-reloaded <code>gRPC.BindAddress</code> is only stored here; <code>Binary</code> notices
+the change and requests a daemon restart so the Vine server can rebind.
+The relaunch reuses the original arguments, so an explicit <code>--Bind</code> still
+wins over the newly configured address.</li>
+<li>History is capped at 1000 records.</li>
+<li>The validators here are narrower than <code>ConfigurationManager</code>: they check
+<code>..</code> only, not empty paths or NUL bytes, and the downloader ranges are
+checked only when <code>Enabled</code>.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Config/index.html" title="mod LibraryAir::Configuration::HotReload::Config">Config</a></dt><dd>Config: grouped children</dd><dt><a class="mod" href="gRPC/index.html" title="mod LibraryAir::Configuration::HotReload::gRPC">gRPC</a></dt><dd>gRPC: grouped children</dd></dl></section></div></main></body></html>

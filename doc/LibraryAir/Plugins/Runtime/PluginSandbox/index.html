@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Plugins::Runtime::PluginSandbox: OS-level plugin sandbox"><title>LibraryAir::Plugins::Runtime::PluginSandbox - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module PluginSandbox</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Plugin<wbr>Sandbox</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairpluginsruntimepluginsandbox-os-level-plugin-sandbox" title="LibraryAir::Plugins::Runtime::PluginSandbox: OS-level plugin sandbox">LibraryAir::Plugins::Runtime::PluginSandbox: OS-level plugin sandbox</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#what-is-actually-enforced" title="What is actually enforced">What is actually enforced</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#types" title="Type Aliases">Type Aliases</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Plugins::<wbr>Runtime</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Plugins</a>::<wbr><a href="../index.html">Runtime</a></div><h1>Module <span>Plugin<wbr>Sandbox</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Plugins/Runtime/PluginSandbox.rs.html#1-122">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairpluginsruntimepluginsandbox-os-level-plugin-sandbox"><a class="doc-anchor" href="#libraryairpluginsruntimepluginsandbox-os-level-plugin-sandbox">§</a>LibraryAir::Plugins::Runtime::PluginSandbox: OS-level plugin sandbox</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Prepare::Fn(&lt;Main&gt;, &amp;Config) -&gt; Result&lt;tokio::process::Command&gt;</code>: builds
+the command that spawns a plugin’s <code>main</code> entry with the sandbox
+pre-configuration for the host OS; a disabled config yields a plain
+command. On Unix the child gets its own process group (<code>process_group(0)</code>)
+and a <code>pre_exec</code> hook that applies <code>RLIMIT_AS</code> from <code>MaxMemoryMb</code> and, on
+Linux/Android, <code>PR_SET_PDEATHSIG(SIGKILL)</code>. On macOS an enabled config
+wraps the entry in <code>/usr/bin/sandbox-exec -p &lt;profile&gt; &lt;main&gt;</code> with the
+profile from <code>Policy::MacosProfile</code>. Windows applies nothing before spawn
+(the Job Object is attached after <code>CreateProcess</code>).</li>
+<li><code>Attach::Fn(&amp;Child, &amp;Config) -&gt; Result&lt;Option&lt;Arc&lt;Guard&gt;&gt;&gt;</code>: attaches the
+post-spawn sandbox. On Windows an enabled config creates a Job Object
+configured from <code>Policy::WindowsLimits</code> (memory caps, CPU rate control,
+kill-on-job-close, die-on-unhandled-exception, breakaway disallowed) and
+assigns the child process handle to it. On Unix it records the child pid
+as the process-group token. On other targets an enabled config is refused.
+A disabled config returns <code>Ok(None)</code>.</li>
+<li><code>Guard::Terminate(&amp;self) -&gt; Result&lt;()&gt;</code>: Windows calls
+<code>TerminateJobObject</code> (every process in the job dies); Unix sends <code>SIGKILL</code>
+to the child’s process group. <code>LoadedPlugin::Spawn</code> arms a host timer for
+<code>TimeoutSecs</code> that calls <code>Terminate</code> while the guard is still live, and
+<code>LoadedPlugin::Stop</code> terminates the guard before killing and reaping the
+direct child.</li>
+<li><code>Guard</code> is <code>Windows::Struct</code> on Windows, <code>Unix::Struct</code> on Unix and
+<code>Unsupported::Struct</code> elsewhere.</li>
+</ul>
+<h3 id="what-is-actually-enforced"><a class="doc-anchor" href="#what-is-actually-enforced">§</a>What is actually enforced</h3>
+<ul>
+<li>Windows (Job Objects, raw <code>kernel32</code> imports because the <code>windows</code> crate
+dependency in <code>Element/Air/Cargo.toml</code> enables only
+<code>Win32_Storage_FileSystem</code>): <code>MaxMemoryMb</code> caps per-process and job-wide
+committed memory (<code>JOB_OBJECT_LIMIT_PROCESS_MEMORY</code> +
+<code>JOB_OBJECT_LIMIT_JOB_MEMORY</code>); <code>MaxCPUPercent</code> is a hard CPU rate cap
+(<code>JobObjectCpuRateControlInformation</code>, hundredths of a percent of total
+processor capacity); <code>TimeoutSecs</code> terminates the whole job from a host
+timer; every process in the job dies when the job handle closes or the
+host exits (<code>KILL_ON_JOB_CLOSE</code>); child processes cannot break away
+because neither breakaway flag is set. If any Job Object call fails the
+child is killed and <code>Spawn</code> returns <code>AirError::Plugin</code>; a sandboxed plugin
+never runs unconfined on Windows.</li>
+<li>Linux/other Unix: <code>MaxMemoryMb</code> becomes <code>RLIMIT_AS</code> (address space, not
+resident memory) applied in the child before <code>exec</code>; <code>TimeoutSecs</code> and
+<code>Stop</code> kill the child’s process group; <code>PR_SET_PDEATHSIG</code> kills the child
+when Air dies (Linux/Android). <code>MaxCPUPercent</code> is NOT enforced on Unix
+(<code>RLIMIT_CPU</code> is CPU time, not a rate).</li>
+<li>macOS: <code>sandbox-exec</code> profile with <code>(deny default)</code> enforces
+<code>NetworkAllowed</code> (no network rules unless allowed), <code>FilesystemAllowed</code>
+and <code>AllowedPaths</code> (reads limited to the entry, system libraries and
+<code>/dev/null</code>/<code>/dev/urandom</code>; writes only to <code>/dev/null</code> unless allowed;
+with <code>FilesystemAllowed</code> and an empty <code>AllowedPaths</code> file access is
+unrestricted; with non-empty <code>AllowedPaths</code> reads and writes are limited
+to those subpaths). <code>RLIMIT_AS</code> and process-group termination apply as on
+other Unix targets.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Windows: <code>NetworkAllowed</code>, <code>FilesystemAllowed</code> and <code>AllowedPaths</code> are NOT
+enforced; Job Objects cannot restrict network or filesystem access (that
+would need an AppContainer or a filesystem filter driver). They remain
+advisory on Windows.</li>
+<li>Linux/BSD: <code>NetworkAllowed</code>, <code>FilesystemAllowed</code>, <code>AllowedPaths</code> and
+<code>MaxCPUPercent</code> are NOT enforced; no seccomp filter, cgroup or namespace
+is installed because the crate has no libseccomp/cgroup dependency. They
+remain advisory on Linux.</li>
+<li>macOS: the <code>sandbox-exec</code> branch is <code>cfg(target_os = "macos")</code> code that
+was not compiled or executed on the Windows host that authored it; the
+profile text is covered by pure tests but the real sandbox behaviour is
+unverified. <code>sandbox-exec</code> is deprecated by Apple and may be absent or
+restricted on future macOS releases; <code>Prepare</code> fails the spawn when the
+helper cannot start the profile. <code>MaxCPUPercent</code> is not enforced on macOS
+either.</li>
+<li>The Windows Job Object is assigned immediately after <code>CreateProcess</code>
+returns, so a plugin that spawns a grandchild in the first instructions of
+<code>main</code> could create that grandchild outside the job before assignment; the
+window is not closed with <code>CREATE_SUSPENDED</code> because the standard child
+handle API exposes no thread handle to resume.</li>
+<li><code>MaxCPUPercent</code> on Windows is a rate cap for the whole job measured in
+hundredths of a percent of total processor capacity (10 % of a 16-core
+machine is 1.6 cores); the OS may reject rate control on unsupported
+configurations, in which case the spawn fails closed.</li>
+<li>Memory caps count committed memory (Windows Job Objects) or virtual
+address space (<code>RLIMIT_AS</code> on Unix), not resident set size.</li>
+<li>Sandbox permissions are separate from <code>PluginPermission</code> declarations: no
+per-permission host list is consulted here, and <code>System</code> and <code>Custom</code>
+permissions stay structural only.</li>
+<li>On Unix the guard stores the child pid; a timer that fires after the child
+exited and its pid was recycled could signal an unrelated process group.
+The guard is cleared when <code>GetState</code>/<code>Spawn</code>/<code>Stop</code> observes the exit, so
+the exposure is the interval between an unobserved exit and the timeout.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Attach/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandbox::Attach">Attach</a></dt><dt><a class="mod" href="Policy/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandbox::Policy">Policy</a></dt><dd>LibraryAir::Plugins::Runtime::PluginSandbox::Policy: pure sandbox policy</dd><dt><a class="mod" href="Prepare/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandbox::Prepare">Prepare</a></dt><dt><a class="mod" href="Windows/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandbox::Windows">Windows</a></dt><dd>Windows Job Object enforcement for a spawned plugin child process.</dd></dl><h2 id="types" class="section-header">Type Aliases<a href="#types" class="anchor">§</a></h2><dl class="item-table"><dt><a class="type" href="type.Guard.html" title="type LibraryAir::Plugins::Runtime::PluginSandbox::Guard">Guard</a></dt><dd>Platform guard for a sandboxed child: a Windows Job Object or a Unix
+process-group token.</dd></dl></section></div></main></body></html>

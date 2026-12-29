@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["BackgroundIndexerContext","MaxWatchProcessors","StartBackgroundTasks","StartDebounceProcessor","StartFileWatcher","StopBackgroundTasks","StopFileWatcher"]};

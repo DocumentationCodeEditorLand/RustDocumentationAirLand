@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Plugins::Runtime::PluginManager: plugin lifecycle authority"><title>LibraryAir::Plugins::Runtime::PluginManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module PluginManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Plugin<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairpluginsruntimepluginmanager-plugin-lifecycle-authority" title="LibraryAir::Plugins::Runtime::PluginManager: plugin lifecycle authority">LibraryAir::Plugins::Runtime::PluginManager: plugin lifecycle authority</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Plugins::<wbr>Runtime</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Plugins</a>::<wbr><a href="../index.html">Runtime</a></div><h1>Module <span>Plugin<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Plugins/Runtime/PluginManager.rs.html#1-159">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairpluginsruntimepluginmanager-plugin-lifecycle-authority"><a class="doc-anchor" href="#libraryairpluginsruntimepluginmanager-plugin-lifecycle-authority">§</a>LibraryAir::Plugins::Runtime::PluginManager: plugin lifecycle authority</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>PluginManager { plugins, MessageQueue, AirVersion, EnableSandbox, StartupTimeout, OperationTimeout }</code>: registry of registered plugins behind
+<code>Arc&lt;BBTreeMap&lt;..&gt;&gt;</code>, a message queue, the host Air version, the sandbox
+flag and two timeouts (defaults: 30 s startup, 60 s operation).</li>
+<li><code>register(&lt;Plugin&gt;) -&gt; Result&lt;()&gt;</code>: validates metadata, Air version, API
+version and dependencies, awaits <code>OnLoad</code> under <code>StartupTimeout</code>, and
+stores the plugin as <code>Loaded</code>.</li>
+<li><code>start(&lt;ID&gt;) -&gt; Result&lt;()&gt;</code>, <code>stop(&lt;ID&gt;) -&gt; Result&lt;()&gt;</code>, <code>load(&lt;ID&gt;) -&gt; Result&lt;()&gt;</code> and <code>unload(&lt;ID&gt;) -&gt; Result&lt;()&gt;</code>: transition a registered
+plugin and await the matching hook; <code>unload</code> removes the entry before
+<code>OnUnload</code>.</li>
+<li><code>SendMessage(&lt;Message&gt;) -&gt; Result&lt;PluginMessage&gt;</code>: validates the message,
+requires both endpoints to exist and the target to be <code>Running</code>, consults
+<code>CheckInterPluginPermission</code>, and awaits the target’s <code>Message</code> under
+<code>OperationTimeout</code>. A delivered message is appended to <code>MessageQueue</code>.</li>
+<li><code>CheckInterPluginPermission(&lt;Sender&gt;, &lt;Target&gt;, &lt;Message&gt;) -&gt; bool</code>: reads
+the sender’s declared permissions from the registry and allows the send
+only when an <code>InterPlugin { plugins, actions }</code> entry lists <code>target.id</code>
+(or <code>"*"</code>) in <code>plugins</code> and <code>message.action</code> (or <code>"*"</code>) in <code>actions</code>; an
+unregistered sender or a sender without a matching entry is denied.</li>
+<li><code>GetMessageQueue() -&gt; Vec&lt;PluginMessage&gt;</code>: returns a snapshot of the
+delivered inter-plugin messages in send order; the history keeps at most
+the most recent 1000 messages.</li>
+<li><code>ValidatePluginMetadata</code>, <code>CheckAirVersionCompatibility</code>,
+<code>CheckAPIVersionCompatibility</code>, <code>CheckDependencies</code> and <code>ValidatePlugin</code>
+report the checks they name; <code>VersionSatisfies(&lt;Actual&gt;, &lt;Required&gt;) -&gt; bool</code> compares dot-separated components.</li>
+<li><code>CheckAPIVersionCompatibility(&lt;Metadata&gt;) -&gt; Result&lt;()&gt;</code>: reads the
+plugin’s target API version from an <code>api:&lt;major.minor.patch&gt;</code> entry in
+<code>capabilities</code> (default <code>APIVersion::current()</code>), parses it with
+<code>APIVersion::parse</code> and accepts it when <code>APIVersionManager::IsCompatible</code>
+holds against the host API version; refuses an unparsable or incompatible
+version with <code>AirError::Plugin</code> (mechanism: <code>Result</code>).</li>
+<li>Refuses a plugin with an empty or over-long id, empty name, version or
+author, an unsatisfied <code>MinAirVersion</code> or exceeded <code>MaxAirVersion</code>, a
+missing non-optional dependency, a dependency below <code>MinVersion</code>, above
+<code>MaxVersion</code> or in a state other than <code>Running</code>/<code>Loaded</code>, or an <code>OnLoad</code>
+error or timeout, when <code>register</code> returns <code>AirError::Plugin</code> (mechanism:
+<code>Result</code>).</li>
+<li>Refuses an unknown plugin id in <code>start</code>, <code>stop</code>, <code>load</code>, <code>unload</code>,
+<code>SendMessage</code>, <code>GetPluginState</code> and <code>GetPluginPermissions</code>, and returns
+hook errors and timeouts as <code>AirError</code> (mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Only inter-plugin messaging is permission-enforced. Filesystem, network,
+system and custom permissions are validated structurally by
+<code>ValidateCapabilitiesAndPermissions</code> (malformed or empty grants are
+refused, filesystem-write and network requests are logged) but no OS-level
+access is denied by this crate.</li>
+<li>The sandbox flag is enforced at spawn: <code>register</code> computes the effective
+config (<code>plugin.SandboxConfig()</code> when <code>EnableSandbox</code> is true, otherwise
+<code>enabled: false</code>), refuses a malformed config through
+<code>PluginSandboxConfig::Validate</code>, installs the effective config on the
+plugin through <code>Plugin::SetSandboxConfig</code>, and records it. The loader then
+applies <code>PluginSandbox</code> limits when it spawns the plugin’s <code>main</code> process:
+on Windows memory, CPU rate, timeout and job containment; on Unix
+<code>RLIMIT_AS</code>, timeout and process-group termination; on macOS also
+<code>NetworkAllowed</code>, <code>FilesystemAllowed</code> and <code>AllowedPaths</code> through
+<code>sandbox-exec</code>. <code>NetworkAllowed</code>, <code>FilesystemAllowed</code> and <code>AllowedPaths</code>
+stay advisory on Windows and Linux, <code>MaxCPUPercent</code> stays advisory on
+Unix, and <code>PluginPermission</code> filesystem/network/system/custom grants are
+still validated structurally only (inter-plugin messaging is the one
+permission enforced by this manager). <code>SetSandboxEnabled</code> changes only the
+flag for plugins registered afterwards.</li>
+<li>A spawned plugin child is monitored only through <code>LoadedPlugin::GetState</code>
+(<code>running</code>, <code>lastExit</code>, captured <code>output</code> tail) and the next
+<code>OnStart</code>/<code>OnLoad</code>; the manager has no background watcher, so a crashed
+child leaves the registry state <code>Running</code> until one of those calls
+observes the exit.</li>
+<li><code>DiscoverPlugins</code> delegates to <code>PluginLoader::DiscoverInPath</code> and
+<code>LoadFromManifest</code> parses the manifest and returns its plugin id.</li>
+<li>A plugin declares its API version only through an <code>api:&lt;version&gt;</code>
+capability entry; there is no dedicated metadata field, so a plugin with
+no such entry is assumed to target <code>APIVersion::current()</code>.
+<code>APIVersion::IsCompatible</code> ignores patch and pre-release, so the check
+decides on major and minor alone.</li>
+<li><code>StartAll</code> and <code>StopAll</code> log per-plugin failures and always return
+<code>Ok(())</code>; <code>StopAll</code> reverses the map scan order, not a dependency order.</li>
+<li><code>ValidatePlugin</code> checks metadata, Air version and API version
+compatibility and the structural validity of declared permissions, not
+dependencies or capability descriptors.</li>
+<li><code>VersionSatisfies</code> skips non-numeric components and returns <code>true</code> when
+every compared component is equal or unparsable.</li>
+<li><code>CheckDependencies</code> allows an absent optional dependency; an optional
+dependency that is registered must still satisfy <code>MinVersion</code> and
+<code>MaxVersion</code>, but its state is not checked.</li>
+<li><code>MessageQueue</code> records successfully delivered messages only (denied or
+failed sends are not queued) and drops the oldest entry past 1000.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Get/index.html" title="mod LibraryAir::Plugins::Runtime::PluginManager::Get">Get</a></dt><dd>Get: grouped methods</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::Plugins::Runtime::PluginManager::New">New</a></dt><dd>New: grouped methods</dd><dt><a class="mod" href="Stop/index.html" title="mod LibraryAir::Plugins::Runtime::PluginManager::Stop">Stop</a></dt><dd>Stop: grouped methods</dd><dt><a class="mod" href="Validate/index.html" title="mod LibraryAir::Plugins::Runtime::PluginManager::Validate">Validate</a></dt><dd>Validate: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Plugins::Runtime::PluginManager::Struct">Struct</a></dt><dd>Main plugin manager: registry, lifecycle transitions, validation and
+message routing.</dd></dl></section></div></main></body></html>

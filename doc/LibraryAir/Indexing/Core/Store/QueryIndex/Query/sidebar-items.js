@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["FindMatchesInFile","FindMatchesWithContext","FindWholeWordMatch","QueryIndexExact","QueryIndexFuzzy","QueryIndexLiteral","QueryIndexRegex"]};

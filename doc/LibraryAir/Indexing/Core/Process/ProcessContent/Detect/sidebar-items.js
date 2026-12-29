@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DetectEncoding","DetectLanguage","DetectMIMEType","DetectMIMETypeFromContent","SanitizeContent","TokenizeContent"]};

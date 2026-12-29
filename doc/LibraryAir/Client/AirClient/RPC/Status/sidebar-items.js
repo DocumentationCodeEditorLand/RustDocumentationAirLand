@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["GetMetrics","GetResourceUsage","GetStatus","HealthCheck","Restart","SetResourceLimits"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["ExportToJSON","GetProfileDefaults","ImportFromJSON","Load","Methods","New"],"struct":["Struct"]};

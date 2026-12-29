@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Plugins::Runtime::PluginSandboxConfig: sandbox limits and access"><title>LibraryAir::Plugins::Runtime::PluginSandboxConfig - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module PluginSandboxConfig</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Plugin<wbr>Sandbox<wbr>Config</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairpluginsruntimepluginsandboxconfig-sandbox-limits-and-access" title="LibraryAir::Plugins::Runtime::PluginSandboxConfig: sandbox limits and access">LibraryAir::Plugins::Runtime::PluginSandboxConfig: sandbox limits and access</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#enforcement" title="Enforcement">Enforcement</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Plugins::<wbr>Runtime</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Plugins</a>::<wbr><a href="../index.html">Runtime</a></div><h1>Module <span>Plugin<wbr>Sandbox<wbr>Config</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Plugins/Runtime/PluginSandboxConfig.rs.html#1-83">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairpluginsruntimepluginsandboxconfig-sandbox-limits-and-access"><a class="doc-anchor" href="#libraryairpluginsruntimepluginsandboxconfig-sandbox-limits-and-access">§</a>LibraryAir::Plugins::Runtime::PluginSandboxConfig: sandbox limits and access</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>PluginSandboxConfig { enabled, MaxMemoryMb, MaxCPUPercent, NetworkAllowed, FilesystemAllowed, AllowedPaths, TimeoutSecs }</code>:
+serializable sandbox settings with field names as serde keys.</li>
+<li><code>Default::default() -&gt; Self</code>: enabled, 128 MB memory cap, 10% CPU cap, 30
+s timeout, network and filesystem denied, no allowed paths.</li>
+<li><code>Validate(&amp;self) -&gt; Result&lt;()&gt;</code>: refuses a zero memory cap, a CPU cap that
+is not finite or outside <code>(0, 100]</code>, a zero timeout, an empty, NUL-bearing
+or <code>..</code>-bearing allowed path, and allowed paths without
+<code>FilesystemAllowed</code> (mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="enforcement"><a class="doc-anchor" href="#enforcement">§</a>Enforcement</h3>
+<p><code>PluginLoader::LoadedPlugin::Spawn</code> enforces the effective config (this
+struct from the manifest, or the host’s config installed through
+<code>Plugin::SetSandboxConfig</code>) through <code>PluginSandbox</code>:</p>
+<ul>
+<li>Windows: <code>MaxMemoryMb</code> caps committed memory per process and per job,
+<code>MaxCPUPercent</code> is a hard Job Object CPU rate cap, <code>TimeoutSecs</code>
+terminates the job, and the job is killed when its handle closes or the
+host exits; breakaway is disallowed. <code>NetworkAllowed</code>, <code>FilesystemAllowed</code>
+and <code>AllowedPaths</code> are advisory on Windows.</li>
+<li>Linux/other Unix: <code>MaxMemoryMb</code> is <code>RLIMIT_AS</code> (address space),
+<code>TimeoutSecs</code> and <code>Stop</code> kill the child’s process group, and the child
+dies with Air on Linux/Android (<code>PR_SET_PDEATHSIG</code>). <code>MaxCPUPercent</code>,
+<code>NetworkAllowed</code>, <code>FilesystemAllowed</code> and <code>AllowedPaths</code> are advisory on
+Linux.</li>
+<li>macOS: a <code>sandbox-exec</code> profile enforces <code>NetworkAllowed</code>,
+<code>FilesystemAllowed</code> and <code>AllowedPaths</code>; <code>MaxMemoryMb</code> is <code>RLIMIT_AS</code> and
+<code>TimeoutSecs</code> kills the process group. <code>MaxCPUPercent</code> is advisory on
+macOS.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li><code>Validate</code> checks the stored values only; the struct itself stores
+whatever it is given, and <code>PluginManager::register</code> and
+<code>PluginSandboxManager::CreateSandbox</code> are the callers that refuse an
+invalid config.</li>
+<li><code>enabled</code> is the only lowercase serde key; the remaining fields keep their
+PascalCase names.</li>
+<li>A disabled config (<code>enabled: false</code>) runs the plugin with the host user’s
+rights and no OS limits; <code>PluginManager::WithConfig(false)</code> disables the
+sandbox for every plugin it registers.</li>
+<li>With the default config a sandboxed plugin process is terminated after
+<code>TimeoutSecs</code> (30 s) unless the manifest or host sets a longer timeout or
+<code>TimeoutSecs: null</code> for an unbounded lifetime.</li>
+<li>Enforcement is process-level only: the plugin runs as the host user,
+<code>PluginPermission</code> host lists are not consulted, and <code>System</code>/<code>Custom</code>
+permissions stay structural.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="ImplDefault/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandboxConfig::ImplDefault">Impl<wbr>Default</a></dt><dt><a class="mod" href="Validate/index.html" title="mod LibraryAir::Plugins::Runtime::PluginSandboxConfig::Validate">Validate</a></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Plugins::Runtime::PluginSandboxConfig::Struct">Struct</a></dt><dd>Sandbox configuration for a plugin; the host, not this struct, enforces it.</dd></dl></section></div></main></body></html>

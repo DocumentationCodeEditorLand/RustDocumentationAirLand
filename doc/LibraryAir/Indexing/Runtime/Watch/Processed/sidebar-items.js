@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["EventKindToChangeType","GetDefaultIgnoredPatterns","ProcessedChange","ShouldWatchPath","ValidateWatchPath"]};

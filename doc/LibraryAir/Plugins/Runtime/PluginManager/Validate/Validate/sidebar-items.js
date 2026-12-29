@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CheckAPIVersionCompatibility","CheckAirVersionCompatibility","CheckDependencies","ValidateCapabilitiesAndPermissions"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["AddFileToIndex","RemoveFileFromIndex","RemoveFilesFromIndex","UpdateFileMetadata","UpdateFileSymbols","UpdateIndexMetadata"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["FileIndex","FileMetadata","MaxFileSizeBytes","SymbolInfo","SymbolKind","SymbolLocation"]};

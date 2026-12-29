@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DefaultDownloadCacheDir","DefaultDownloadMaxRetries","DefaultDownloadTimeout","DefaultIndexingEnabled","DefaultIndexingFileTypes","DefaultIndexingMaxFileSize","IndexingConfig"]};

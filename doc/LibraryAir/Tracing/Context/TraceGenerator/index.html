@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Tracing::TraceGenerator: the span store and the sampling decision"><title>LibraryAir::Tracing::Context::TraceGenerator - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module TraceGenerator</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Trace<wbr>Generator</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#tracingtracegenerator-the-span-store-and-the-sampling-decision" title="Tracing::TraceGenerator: the span store and the sampling decision">Tracing::TraceGenerator: the span store and the sampling decision</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Tracing::<wbr>Context</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Tracing</a>::<wbr><a href="../index.html">Context</a></div><h1>Module <span>Trace<wbr>Generator</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Tracing/TraceGenerator.rs.html#1-90">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="tracingtracegenerator-the-span-store-and-the-sampling-decision"><a class="doc-anchor" href="#tracingtracegenerator-the-span-store-and-the-sampling-decision">§</a>Tracing::TraceGenerator: the span store and the sampling decision</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Struct</code>: the in-memory span store and sampling configuration; its methods
+live under <code>Methods</code> (<code>Construction</code>, <code>Identity</code>, <code>Span</code>, <code>Query</code>,
+<code>Sampling</code>, <code>Sanitize</code>) and <code>ImplDefault</code>.</li>
+<li><code>new() -&gt; Self</code> / <code>Default</code>: creates an empty span store with default
+sampling.</li>
+<li><code>WithSampling(SamplingConfig) -&gt; Result&lt;Self&gt;</code>: validates the config
+before installing it; an invalid config returns <code>Err(AirError::Internal)</code>.</li>
+<li><code>GenerateTraceID() -&gt; String</code> / <code>GenerateSpanID() -&gt; String</code>: mint a UUID
+v4 string, falling back to a random <code>u64</code> hex string if generation panics.</li>
+<li><code>ShouldSample(is_critical) -&gt; bool</code>: compares a random <code>f64</code> against
+<code>critical_sample_rate</code> or <code>sample_rate</code>.</li>
+<li><code>ParseTraceContext(header) -&gt; Result&lt;PropagationContext&gt;</code>: extracts the
+<code>traceparent</code> trace id and parent span id after validating the W3C <code>00-&lt;32 hex&gt;-&lt;16 hex&gt;-&lt;2 hex&gt;</code> shape; returns <code>Err(AirError::Internal)</code> when no
+valid <code>traceparent</code> is found.</li>
+<li><code>CreateSpan(trace_id, operation_name, parent_span_id, attributes) -&gt; Result&lt;TraceSpan&gt;</code>: inserts a new span in <code>Started</code> state; returns <code>Err</code>
+when the trace already holds <code>max_spans_per_trace</code> spans.</li>
+<li><code>AddSpanEvent</code>, <code>MarkSpanActive</code>, <code>CompleteSpan</code>, <code>AddSpanAttribute</code>,
+<code>AddSpanAttributes</code>, <code>GetSpan</code> return <code>Err(AirError::Internal)</code> when the
+span id is unknown.</li>
+<li><code>GetTraceSpans(trace_id) -&gt; Result&lt;Vec&lt;TraceSpan&gt;&gt;</code>: returns every span
+for the trace, or an empty list; never errors.</li>
+<li><code>GetTraceMetadata(trace_id) -&gt; Result&lt;TraceMetadata&gt;</code>: derives status,
+root operation, duration and span count; errors when the trace has no
+spans or no root span.</li>
+<li><code>ExportTrace(trace_id) -&gt; Result&lt;String&gt;</code>: pretty-prints metadata and
+spans as JSON.</li>
+<li><code>CleanupOldSpans(older_than_ms) -&gt; Result&lt;usize&gt;</code>: removes completed spans
+older than the given TTL (defaulting to <code>trace_ttl_ms</code>) and returns the
+count removed.</li>
+<li><code>GetStatistics() -&gt; TraceStatistics</code>: tallies spans by status across all
+traces.</li>
+<li><code>MUST</code> store spans in memory only and key them by span id.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Nothing is persisted, exported off-process or cleaned up automatically.</li>
+<li><code>ParseTraceContext</code> validates the W3C <code>traceparent</code> version, id lengths
+and lowercase hex, and rejects an all-zero trace or parent id; it ignores
+the trace-flags value and every other header field.</li>
+<li><code>GetTraceMetadata</code> picks the first span with <code>parent_span_id == None</code> as
+root and reports <code>total_duration_ms</code> as the maximum single-span duration,
+not the sum.</li>
+<li><code>SanitizeAttributes</code> and <code>SanitizeErrorMessage</code> redact only the listed key
+substrings and regex patterns.</li>
+<li><code>CleanupOldSpans</code> only removes spans that have an <code>end_time</code>.</li>
+</ul>
+<p>Schema index: this file holds the <code>Struct</code> declaration and declares its
+method and sibling modules.</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Get/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::Get">Get</a></dt><dd>TraceGenerator::Get: fetch or create the generator</dd><dt><a class="mod" href="ImplDefault/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::ImplDefault">Impl<wbr>Default</a></dt><dt><a class="mod" href="Initialize/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::Initialize">Initialize</a></dt><dd>TraceGenerator::Initialize: install the generator</dd><dt><a class="mod" href="InitializeDefault/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::InitializeDefault">Initialize<wbr>Default</a></dt><dt><a class="mod" href="Instance/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::Instance">Instance</a></dt><dd>TraceGenerator::Instance: the global generator</dd><dt><a class="mod" href="Methods/index.html" title="mod LibraryAir::Tracing::Context::TraceGenerator::Methods">Methods</a></dt><dd>LibraryAir::Tracing::TraceGenerator::Methods: span-store operations</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Tracing::Context::TraceGenerator::Struct">Struct</a></dt><dd>Trace ID generator and manager with sampling support</dd></dl></section></div></main></body></html>

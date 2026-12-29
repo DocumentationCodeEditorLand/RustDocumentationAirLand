@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Indexing::State::UpdateState: update index state"><title>LibraryAir::Indexing::Core::State::UpdateState - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module UpdateState</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Update<wbr>State</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairindexingstateupdatestate-update-index-state" title="LibraryAir::Indexing::State::UpdateState: update index state">LibraryAir::Indexing::State::UpdateState: update index state</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Indexing::<wbr>Core::<wbr>State</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">LibraryAir</a>::<wbr><a href="../../../index.html">Indexing</a>::<wbr><a href="../../index.html">Core</a>::<wbr><a href="../index.html">State</a></div><h1>Module <span>Update<wbr>State</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/LibraryAir/Indexing/State/UpdateState.rs.html#1-61">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairindexingstateupdatestate-update-index-state"><a class="doc-anchor" href="#libraryairindexingstateupdatestate-update-index-state">§</a>LibraryAir::Indexing::State::UpdateState: update index state</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>AddFileToIndex(&amp;mut FileIndex, &lt;Path&gt;, &lt;Metadata&gt;, &lt;Symbols&gt;) -&gt; Result&lt;()&gt;</code>: inserts the metadata and replaces <code>file_symbols</code> for the
+path, appending each symbol to <code>symbol_index</code>.</li>
+<li><code>RemoveFileFromIndex(&amp;mut FileIndex, &lt;Path&gt;) -&gt; Result&lt;()&gt;</code>: removes the
+path from <code>files</code>, <code>file_symbols</code>, <code>symbol_index</code> locations and
+<code>content_index</code>; <code>RemoveFilesFromIndex</code> repeats it for a slice.</li>
+<li><code>UpdateIndexMetadata(&amp;mut FileIndex) -&gt; Result&lt;()&gt;</code>: stamps the current
+time and generated version and recomputes the checksum.</li>
+<li><code>UpdateFileMetadata</code>, <code>UpdateFileSymbols</code>: replace metadata or symbols for
+an existing file; <code>UpdateContentIndex</code> replaces the file’s tokens in
+<code>content_index</code> (tokens longer than two characters only).</li>
+<li><code>CleanupOrphanedEntries(&amp;mut FileIndex) -&gt; Result&lt;u32&gt;</code>: drops empty
+<code>content_index</code> and <code>symbol_index</code> entries and returns the count.</li>
+<li><code>MergeIndexes(&amp;mut FileIndex, &lt;Source&gt;) -&gt; Result&lt;u32&gt;</code>: adds files not
+already present, appends content and symbol entries, and updates metadata;
+returns the number of new files.</li>
+<li><code>ValidateIndexConsistency(&amp;FileIndex) -&gt; Result&lt;()&gt;</code>: refuses any
+<code>content_index</code>, <code>symbol_index</code> or <code>file_symbols</code> entry that names a file
+absent from <code>files</code>.</li>
+<li><code>GetIndexSizeEstimate</code> and <code>NeedsUpdate</code>: rough byte estimate and age
+check.</li>
+<li>Refuses metadata or symbol updates for a file not in <code>files</code>:
+<code>UpdateFileMetadata</code> and <code>UpdateFileSymbols</code> return <code>AirError::Internal</code>
+(mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>No file or disk I/O is performed here; the <code>Result</code> returns are <code>Ok</code>
+except for the two update guards and consistency failures.</li>
+<li><code>AddFileToIndex</code> does not remove the path’s old locations from
+<code>symbol_index</code>, so re-adding a file with symbols can leave stale locations
+there.</li>
+<li><code>MergeIndexes</code> appends <code>content_index</code> and <code>symbol_index</code> entries
+unconditionally, so merging the same source twice duplicates them.</li>
+<li><code>ValidateIndexConsistency</code> checks only dangling references from the three
+secondary maps into <code>files</code>, not the reverse.</li>
+<li><code>NeedsUpdate</code> uses the absolute age, so a future <code>last_updated</code> also
+counts as aged.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Add/index.html" title="mod LibraryAir::Indexing::Core::State::UpdateState::Add">Add</a></dt><dd>Add: grouped children</dd><dt><a class="mod" href="Update/index.html" title="mod LibraryAir::Indexing::Core::State::UpdateState::Update">Update</a></dt><dd>Update: grouped children</dd></dl></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["GetConfig","GetConfigRef","RegisterValidator","Rollback","SetValue","TriggerReload","ValidateConfig"]};

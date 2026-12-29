@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DefaultDownloadEnabled","DefaultDownloadMaxConcurrent","DefaultUpdateAutoDownload","DefaultUpdateAutoInstall","DefaultUpdateChannel","DefaultUpdateServerURL","DownloadConfig"]};

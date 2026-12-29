@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DirectoryStatistics","GetDefaultExcludePatterns","GetDirectoryStatistics","MatchesExclude","MatchesPattern","ScanDirectoriesParallel"]};

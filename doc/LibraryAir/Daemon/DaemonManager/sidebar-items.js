@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["Cleanup","Generate","Install","New"],"struct":["Struct"]};

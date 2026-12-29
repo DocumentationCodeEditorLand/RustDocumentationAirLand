@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Metrics::MetricsCollector: the process’s counters"><title>LibraryAir::Metrics::MetricsCollector - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module MetricsCollector</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Metrics<wbr>Collector</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#metricsmetricscollector-the-processs-counters" title="Metrics::MetricsCollector: the process’s counters">Metrics::MetricsCollector: the process’s counters</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Metrics</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Metrics</a></div><h1>Module <span>Metrics<wbr>Collector</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Metrics/MetricsCollector.rs.html#1-144">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="metricsmetricscollector-the-processs-counters"><a class="doc-anchor" href="#metricsmetricscollector-the-processs-counters">§</a>Metrics::MetricsCollector: the process’s counters</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>MetricsCollector</code>: shared counters for requests, latency, errors,
+resources and per-subsystem operations; <code>Clone</code> shares every counter
+through <code>Arc</code>, so a clone sees the same values.</li>
+<li><code>new() -&gt; Result&lt;Self&gt;</code> and <code>Default</code>: zero every counter, set
+<code>request_latency_min_ms</code> to <code>u64::MAX</code>, and build an aggregation validator
+with a 3600-second window.</li>
+<li><code>RecordRequestSuccess(&lt;LatencySeconds&gt;)</code> and
+<code>RecordRequestFailure(&lt;ErrorType&gt;, &lt;LatencySeconds&gt;)</code>: increment the
+request and latency counters with <code>fetch_add</code>; a failure also increments
+<code>errors_total</code> and <code>errors_by_type</code> under the redacted error type.</li>
+<li><code>UpdateResourceMetrics(&lt;MemoryBytes&gt;, &lt;CPUPercent&gt;, &lt;ActiveConns&gt;, &lt;ActiveThreads&gt;)</code>: stores memory, CPU in hundredths of a percent,
+connections and threads.</li>
+<li><code>ExportMetrics(&amp;self) -&gt; Result&lt;String&gt;</code>: renders the request, error,
+resource, authentication, download, indexing and update counters as
+Prometheus text lines, plus the request latency average/min/max gauges and
+one <code>air_errors_by_type_total{error_type="..."}</code> counter per redacted
+error type.</li>
+<li><code>GetMetricsData(&amp;self) -&gt; MetricsData</code>: snapshots the counters with
+<code>timestamp</code> from <code>Utility::CurrentTimestamp</code>.</li>
+<li><code>MUST</code> store CPU as hundredths of a percent (mechanism: <code>* 100.0</code> on store
+and <code>/ 100.0</code> on snapshot).</li>
+<li>Refuses <code>&lt;ErrorType&gt;</code> containing <code>password</code>, <code>token</code> or <code>secret</code> when it
+is stored: <code>RedactErrorType</code> maps it to <code>sensitive_error</code> (mechanism: the
+<code>contains</code> checks in <code>RedactErrorType</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li><code>ExportMetrics</code> always returns <code>Ok</code>; it does not use a fallible encoder.
+The minimum latency gauge is reported as <code>0</code> until the first request is
+recorded, and label values are escaped for backslash, quote and newline.</li>
+<li><code>ValidateAggregation</code> never rejects a sample: the validator returns
+<code>Ok(())</code> always, and a poisoned aggregator lock is logged and treated as
+<code>Ok(())</code>.</li>
+<li>Recording paths use <code>fetch_add</code> directly and never go through
+<code>MetricGuard</code>, so a counter can wrap on overflow.</li>
+<li><code>latency_min_ms</code> stays <code>u64::MAX</code> until the first request is recorded.</li>
+<li><code>Reset</code> exists only under <code>#[cfg(test)]</code> and leaves <code>errors_by_type</code> and
+the aggregator untouched.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Get/index.html" title="mod LibraryAir::Metrics::MetricsCollector::Get">Get</a></dt><dd>Get: grouped methods</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::Metrics::MetricsCollector::New">New</a></dt><dd>New: grouped methods</dd><dt><a class="mod" href="Record/index.html" title="mod LibraryAir::Metrics::MetricsCollector::Record">Record</a></dt><dd>Record: grouped methods</dd><dt><a class="mod" href="Update/index.html" title="mod LibraryAir::Metrics::MetricsCollector::Update">Update</a></dt><dd>Update: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Metrics::MetricsCollector::Struct">Struct</a></dt><dd>MetricsCollector for collecting and exporting Prometheus metrics with
+thread safety.</dd></dl></section></div></main></body></html>

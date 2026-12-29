@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["PluginEvent","PluginEventBus","PluginEventHandler"]};

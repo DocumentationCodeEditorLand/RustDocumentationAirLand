@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Updates::Manager::UpdateManager: update lifecycle authority"><title>LibraryAir::Updates::Manager::UpdateManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module UpdateManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Update<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairupdatesmanagerupdatemanager-update-lifecycle-authority" title="LibraryAir::Updates::Manager::UpdateManager: update lifecycle authority">LibraryAir::Updates::Manager::UpdateManager: update lifecycle authority</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Updates::<wbr>Manager</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Updates</a>::<wbr><a href="../index.html">Manager</a></div><h1>Module <span>Update<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Updates/Manager/UpdateManager.rs.html#1-225">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairupdatesmanagerupdatemanager-update-lifecycle-authority"><a class="doc-anchor" href="#libraryairupdatesmanagerupdatemanager-update-lifecycle-authority">§</a>LibraryAir::Updates::Manager::UpdateManager: update lifecycle authority</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>new(AppState) -&gt; Result&lt;Self&gt;</code>: expands and creates the cache, staging
+and backup directories, loads rollback history (default <code>max_versions = 5</code>), initialises <code>UpdateStatus</code> and marks the <code>updates</code> service running.</li>
+<li><code>CheckForUpdates() -&gt; Result&lt;Option&lt;UpdateInfo&gt;&gt;</code>: returns <code>Ok(None)</code> when
+updates are disabled; fetches the server manifest using the live
+<code>Updates.Channel</code>, rejects versions not newer than the running build or
+below <code>min_compatible_version</code>, updates status, records telemetry and
+auto-downloads when configured.</li>
+<li><code>DownloadUpdate(&amp;UpdateInfo) -&gt; Result&lt;()&gt;</code>: validates disk space for
+twice the package size, reuses an incomplete matching <code>DownloadSession</code>
+(or starts a new one), resumes a partial temp file with a <code>Range</code> header,
+streams chunks, verifies the primary checksum, every additional checksum
+and the optional signature, then renames the temp file into place.</li>
+<li><code>ApplyUpdate(&amp;UpdateInfo) -&gt; Result&lt;()&gt;</code>: re-verifies checksum, extra
+checksums and signature (fails closed when a signature is present and
+<code>LAND_UPDATE_PUBLIC_KEY</code> is unset), creates a backup, dispatches on the
+platform package format, and rolls back to the backup when the install
+step returns <code>Err</code>.</li>
+<li><code>RollbackToBackup(&amp;RollbackState) -&gt; Result&lt;()&gt;</code> /
+<code>RollbackToVersion(version) -&gt; Result&lt;()&gt;</code>: verify the backup checksum and
+restore the executable, config and data directories; an executable
+replace, directory removal or directory copy failure is an <code>Err</code>, not a
+silently ignored warning.</li>
+<li><code>CreateBackup</code> hashes the whole backup tree (executable, <code>config/</code>,
+<code>data/</code>) with a deterministic recursive SHA-256, and <code>RollbackToBackup</code>
+recomputes that digest before restoring anything; a backup directory or
+copy failure returns <code>Err</code> instead of producing an incomplete backup.</li>
+<li><code>VerifyUpdate(file_path, Option&lt;&amp;UpdateInfo&gt;) -&gt; Result&lt;bool&gt;</code>: returns
+<code>Ok(false)</code> for a missing or zero-length file; otherwise verifies the
+checksum(s), size and, when the <code>UpdateInfo</code> carries one, the Ed25519
+signature (failing closed without <code>LAND_UPDATE_PUBLIC_KEY</code>).</li>
+<li><code>CancelDownload</code>, <code>ResumeDownload</code>, <code>StageUpdate</code>, <code>CleanupOldUpdates</code>,
+<code>GetStatus</code>, <code>GetUpdateChannel</code>, <code>SetUpdateChannel</code>, <code>CompareVersions</code>,
+<code>GetAvailableRollbackVersions</code>, <code>GetCacheDirectory</code>,
+<code>StartBackgroundTasks</code> and <code>StopBackgroundTasks</code> expose the remaining
+lifecycle operations. <code>ResumeDownload</code> finds the paused download’s session
+by URL, clears its <code>cancelled</code> flag and delegates to <code>DownloadUpdate</code>,
+which reuses that session id.</li>
+<li>Refuses a checksum mismatch when verifying (mechanism: <code>Result</code> with
+<code>AirError::Network</code> or <code>AirError::Configuration</code>).</li>
+<li>Refuses an unknown checksum algorithm name in
+<code>VerifyChecksumWithAlgorithm</code> (mechanism: <code>AirError::Configuration</code>).</li>
+<li>Refuses an invalid Ed25519 signature or key, and refuses a signed package
+when <code>LAND_UPDATE_PUBLIC_KEY</code> is unset (mechanism: <code>Result</code> with
+<code>AirError::Validation</code> or <code>AirError::Configuration</code>).</li>
+<li>Refuses a download when the cache directory cannot be read or the platform
+package install fails after backup (mechanism: <code>Result</code> plus <code>match</code> on
+the install result).</li>
+<li>Update state machine: <code>InstallationStatus</code> moves <code>NotStarted -&gt; CheckingPrerequisites -&gt; Downloading -&gt; VerifyingChecksums -&gt; VerifyingSignature -&gt; Completed</code> for a download, and <code>VerifyingChecksums -&gt; VerifyingSignature -&gt; CreatingBackup -&gt; Installing -&gt; Completed</code> for an
+apply; a failed install moves to <code>RollingBack</code> and then <code>Failed</code>.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Only a failed platform install step (after backup) triggers rollback;
+checksum, signature or backup errors return <code>Err</code> without rolling back.</li>
+<li><code>VerifyChecksumWithAlgorithm</code> rejects an unknown algorithm name with
+<code>AirError::Configuration</code> instead of skipping it.</li>
+<li>Disk space is enforced on Windows through <code>GetDiskFreeSpaceExW</code> and on
+Unix through <code>statvfs</code>; a failed free-space probe returns
+<code>AirError::FileSystem</code>, and a shortfall returns <code>AirError::Configuration</code>
+on both platforms.</li>
+<li>Signature verification fails closed when a signature is present and
+<code>LAND_UPDATE_PUBLIC_KEY</code> is unset (<code>AirError::Configuration</code>). A package
+whose manifest carries no signature skips signature verification.</li>
+<li>Platform install helpers return <code>Err</code> when the external tool is missing or
+fails, which triggers <code>ApplyUpdate</code>’s rollback instead of leaving the
+package staged. The Windows updater is spawned detached, so its later exit
+status is not observed.</li>
+<li><code>RollbackToBackup</code> propagates an executable-replace, directory-removal or
+directory-copy failure instead of claiming success.</li>
+<li>Telemetry is serialized and logged only in debug builds; no analytics
+endpoint is called.</li>
+<li><code>CheckForUpdates</code> updates <code>UpdateStatus</code> and logs that the frontend should
+be notified; it emits no push event or gRPC notification itself. Callers
+observe the result through the <code>CheckForUpdates</code> RPC reply or
+<code>GetStatus</code>/<code>update_available</code>; no event bus subscription exists.</li>
+<li><code>SetUpdateChannel</code> updates the manager’s field and persists the channel
+through <code>ApplicationState::UpdateConfiguration</code>; a persistence failure is
+logged and the in-memory field stays changed. The background task polls
+the live <code>Updates</code> section at most once per minute so interval and
+enable/disable changes take effect without a restart. Cache, staging and
+backup directories are re-read from the live <code>Downloader.CacheDirectory</code>
+for each operation (a changed cache directory is expanded and created on
+demand); rollback history is still loaded once at startup from the startup
+backup directory.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="CalculateDirectoryChecksum/index.html" title="mod LibraryAir::Updates::Manager::UpdateManager::CalculateDirectoryChecksum">Calculate<wbr>Directory<wbr>Checksum</a></dt><dt><a class="mod" href="Methods/index.html" title="mod LibraryAir::Updates::Manager::UpdateManager::Methods">Methods</a></dt><dd>Methods: grouped children</dd><dt><a class="mod" href="SelectResumableSession/index.html" title="mod LibraryAir::Updates::Manager::UpdateManager::SelectResumableSession">Select<wbr>Resumable<wbr>Session</a></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Updates::Manager::UpdateManager::Struct">Struct</a></dt><dd>Update manager implementation with full lifecycle support</dd></dl></section></div></main></body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Logging::LogManager: log file rotation and cleanup"><title>LibraryAir::Logging::LogManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module LogManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module LogManager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairlogginglogmanager-log-file-rotation-and-cleanup" title="LibraryAir::Logging::LogManager: log file rotation and cleanup">LibraryAir::Logging::LogManager: log file rotation and cleanup</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Logging</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Logging</a></div><h1>Module <span>LogManager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Logging/LogManager.rs.html#1-78">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairlogginglogmanager-log-file-rotation-and-cleanup"><a class="doc-anchor" href="#libraryairlogginglogmanager-log-file-rotation-and-cleanup">§</a>LibraryAir::Logging::LogManager: log file rotation and cleanup</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>LogManager</code>: holds the rotation policy, the current log path behind
+<code>Arc&lt;Mutex&lt;Option&lt;PathBuf&gt;&gt;&gt;</code> and the current size behind
+<code>Arc&lt;AtomicU64&gt;</code>; rotation helpers are private except <code>new</code>,
+<code>SetCurrentFile</code>, <code>RecordWrite</code> and <code>RotateNow</code>.</li>
+<li><code>LogManager::new(&lt;Config&gt;) -&gt; Result&lt;Self&gt;</code>: validates <code>&lt;Config&gt;</code> with
+<code>LogRotationConfig::Validate</code> and creates <code>LogDirectory</code> with
+<code>std::fs::create_dir_all</code>.</li>
+<li><code>ShouldRotate(&amp;self) -&gt; bool</code>: <code>true</code> when <code>CurrentSize</code> has reached
+<code>MaxFileSizeBytes</code>.</li>
+<li><code>Rotate(&amp;self) -&gt; Result&lt;()&gt;</code>: renames the current file to
+<code>&lt;Path&gt;.&lt;Epoch&gt;.log</code>, calls <code>CompressFile</code> when <code>Compress</code> is set, calls
+<code>CleanupOldLogs</code>, and stores <code>0</code> in <code>CurrentSize</code>.</li>
+<li><code>RotateNow(&amp;self) -&gt; Result&lt;()&gt;</code>: public wrapper around <code>Rotate</code> used by
+the context logger for time-based rotation.</li>
+<li><code>CleanupOldLogs(&amp;self) -&gt; Result&lt;()&gt;</code>: keeps the <code>MaxFiles</code> newest <code>.log</code>
+and <code>.gz</code> files whose names start with <code>LogFilePrefix</code> in <code>LogDirectory</code>
+and removes the rest; returns <code>Ok(())</code> when the directory does not exist.</li>
+<li><code>MUST NOT</code> create the directory or rename a file when <code>Validate</code> fails
+(mechanism: <code>?</code> on <code>Result</code>).</li>
+<li>Refuses <code>&lt;Config&gt;</code> with <code>MaxFileSizeBytes</code> of 0 or above 10 GB, or
+<code>MaxFiles</code> of 0 or above 365, when <code>Validate</code> returns <code>AirError::Internal</code>
+(mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li><code>CompressFile(&lt;Path&gt;)</code> gzips a rotated log to <code>&lt;Path&gt;.gz</code> and removes the
+original; a read, write or remove failure is an <code>AirError::FileSystem</code>
+error.</li>
+<li><code>SetCurrentFile(&lt;Path&gt;)</code> records the file being written so <code>Rotate</code> can
+rename it; <code>RecordWrite(&lt;Bytes&gt;)</code> advances <code>CurrentSize</code> and calls
+<code>Rotate</code> when the size reaches <code>MaxFileSizeBytes</code>.</li>
+<li><code>CleanupOldLogs</code> ignores per-file metadata and removal errors; only a
+<code>read_dir</code> failure returns <code>Err</code>.</li>
+<li><code>new(Config)</code> is public and validates <code>Config</code> and creates the directory.</li>
+<li>The rotation policy is captured at construction: <code>LogDirectory</code>,
+<code>MaxFileSizeBytes</code>, <code>MaxFiles</code>, <code>Compress</code> and <code>LogFilePrefix</code> cannot be
+changed on a live manager. A hot-reloaded <code>Logging.FilePath</code>/<code>Level</code> or
+rotation setting is therefore startup-only and needs a daemon restart
+(Air’s <code>Binary</code> owns the reload decision and logs that limit).</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="New/index.html" title="mod LibraryAir::Logging::LogManager::New">New</a></dt><dd>New: grouped methods</dd><dt><a class="mod" href="Rotate/index.html" title="mod LibraryAir::Logging::LogManager::Rotate">Rotate</a></dt><dd>Rotate: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Logging::LogManager::Struct">Struct</a></dt><dd>Log file manager holding the rotation policy and the shared current file
+path and size.</dd></dl></section></div></main></body></html>

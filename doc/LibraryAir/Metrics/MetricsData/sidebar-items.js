@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DownloadSuccessRate","ErrorRate","SuccessRate"],"struct":["Struct"]};

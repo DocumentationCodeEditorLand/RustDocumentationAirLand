@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DefaultLoggingMaxFileSize","DefaultLoggingMaxFiles","DefaultPerfCPULimit","DefaultPerfDiskLimit","DefaultPerfMemoryLimit","DefaultPerfTaskInterval","PerformanceConfig"]};

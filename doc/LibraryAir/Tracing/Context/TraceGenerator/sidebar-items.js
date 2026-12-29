@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["Get","ImplDefault","Initialize","InitializeDefault","Instance","Methods"],"struct":["Struct"]};

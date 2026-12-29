@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Configuration::ConfigurationManager: Air’s configuration lifecycle"><title>LibraryAir::Configuration::ConfigurationManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module ConfigurationManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Configuration<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#configurationconfigurationmanager-airs-configuration-lifecycle" title="Configuration::ConfigurationManager: Air’s configuration lifecycle">Configuration::ConfigurationManager: Air’s configuration lifecycle</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Configuration</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Configuration</a></div><h1>Module <span>Configuration<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Configuration/ConfigurationManager.rs.html#1-113">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="configurationconfigurationmanager-airs-configuration-lifecycle"><a class="doc-anchor" href="#configurationconfigurationmanager-airs-configuration-lifecycle">§</a>Configuration::ConfigurationManager: Air’s configuration lifecycle</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Struct::New(&lt;ConfigPath&gt;) -&gt; Result&lt;Struct&gt;</code>: manager with backup on and
+environment prefix <code>AIR_</code>; <code>NewWithSettings</code> sets both explicitly.</li>
+<li><code>ConfigPath(&amp;self) -&gt; Result&lt;PathBuf&gt;</code>: the explicit config path when one
+was supplied, else <code>&lt;config_dir&gt;/Air/Air.toml</code>.</li>
+<li><code>LoadConfiguration(&amp;self) -&gt; Result&lt;AirConfig&gt;</code>: code defaults, then the
+TOML file when present, then environment overrides, then <code>SchemaValidate</code>
+and <code>ValidateConfiguration</code>.</li>
+<li><code>SaveConfiguration(&amp;self, &lt;Config&gt;) -&gt; Result&lt;()&gt;</code>: validates, backs up an
+existing file when backup is on, writes a <code>.tmp</code> sibling and renames it
+over the config path.</li>
+<li><code>RollbackConfiguration(&amp;self) -&gt; Result&lt;PathBuf&gt;</code>: copies the most
+recently modified file in <code>.ConfigBackups</code> over the config path and
+returns that backup’s path.</li>
+<li><code>ValidatePath(&amp;self, &lt;Path&gt;) -&gt; Result&lt;()&gt;</code>: rejects an empty path, <code>..</code>,
+<code>\\</code> or <code>//</code> prefixes and NUL bytes.</li>
+<li><code>IsValidAddress(&lt;Addr&gt;) -&gt; bool</code>: <code>host:port</code> with a non-zero <code>u16</code> port,
+or a string starting <code>[</code> and containing <code>]:</code>.</li>
+<li><code>IsValidURL(&lt;URL&gt;) -&gt; bool</code>: <code>url::Url::parse</code> succeeds; any scheme is
+accepted.</li>
+<li><code>GetProfileDefaults(&lt;Profile&gt;) -&gt; AirConfig</code>, <code>ExpandPath(&lt;Path&gt;) -&gt; Result&lt;PathBuf&gt;</code>, <code>ComputeHash(&lt;Config&gt;) -&gt; Result&lt;String&gt;</code>,
+<code>ExportToJSON</code>/<code>ImportFromJSON</code>, <code>GetEnvironmentMappings(&amp;self) -&gt; HashMap&lt;String, String&gt;</code>: profile presets, <code>~</code> expansion, SHA-256 of the
+pretty TOML, JSON round-trip and the environment-variable name table.</li>
+<li><code>MUST NOT</code> persist a configuration that fails <code>ValidateConfiguration</code>
+(mechanism: validation before the write in <code>SaveConfiguration</code>).</li>
+<li>Refuses <code>&lt;Path&gt;</code> containing <code>..</code> (mechanism: <code>Result</code> from
+<code>ValidatePath</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li><code>SchemaValidate</code> applies the generated Draft-07 schema through
+<code>Schema::Validate</code> (type, enum, pattern, minimum, maximum, required,
+properties, items and <code>format: hostname-port</code>); keywords outside that set
+(<code>oneOf</code>, <code>allOf</code>, <code>$ref</code>, <code>additionalProperties</code>) are not enforced.</li>
+<li><code>ApplyEnvironmentOverrides</code> reads every variable <code>GetEnvironmentMappings</code>
+names: <code>GRPC_BIND_ADDRESS</code>, <code>GRPC_MAX_CONNECTIONS</code>,
+<code>GRPC_REQUEST_TIMEOUT_SECS</code>, <code>AUTH_ENABLED</code>, <code>AUTH_CREDENTIALS_PATH</code>,
+<code>AUTH_TOKEN_EXPIRATION_HOURS</code>, <code>UPDATE_ENABLED</code>, <code>UPDATE_AUTO_DOWNLOAD</code>,
+<code>UPDATE_AUTO_INSTALL</code>, <code>LOGGING_LEVEL</code> and <code>LOGGING_CONSOLE_ENABLED</code>.</li>
+<li><code>GetProfileDefaults</code> maps <code>custom</code> and any unknown name to the <code>dev</code>
+preset.</li>
+<li><code>New</code> and <code>NewWithSettings</code> never fail today; their <code>Result</code> stays.</li>
+<li><code>ComputeHash</code> hashes the pretty TOML serialisation, so a change in
+serialisation changes the digest.</li>
+<li><code>ImportFromJSON</code> validates through a temporary manager with the default
+environment prefix; it does not read environment overrides.</li>
+<li>The free functions at the foot of the file delegate to the same methods
+for callers that do not hold a manager.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="ExportToJSON/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::ExportToJSON">Export<wbr>ToJSON</a></dt><dt><a class="mod" href="GetProfileDefaults/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::GetProfileDefaults">GetProfile<wbr>Defaults</a></dt><dt><a class="mod" href="ImportFromJSON/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::ImportFromJSON">Import<wbr>FromJSON</a></dt><dt><a class="mod" href="Load/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::Load">Load</a></dt><dt><a class="mod" href="Methods/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::Methods">Methods</a></dt><dd>Methods: grouped children</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::Configuration::ConfigurationManager::New">New</a></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Configuration::ConfigurationManager::Struct">Struct</a></dt><dd>Air configuration manager: file, environment and validation lifecycle.</dd></dl></section></div></main></body></html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Daemon::DaemonManager: daemon lifecycle"><title>LibraryAir::Daemon::DaemonManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module DaemonManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Daemon<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairdaemondaemonmanager-daemon-lifecycle" title="LibraryAir::Daemon::DaemonManager: daemon lifecycle">LibraryAir::Daemon::DaemonManager: daemon lifecycle</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Daemon</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">LibraryAir</a>::<wbr><a href="../index.html">Daemon</a></div><h1>Module <span>Daemon<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/LibraryAir/Daemon/DaemonManager.rs.html#1-92">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairdaemondaemonmanager-daemon-lifecycle"><a class="doc-anchor" href="#libraryairdaemondaemonmanager-daemon-lifecycle">§</a>LibraryAir::Daemon::DaemonManager: daemon lifecycle</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>DaemonManager::New(&lt;PIDFilePath&gt;) -&gt; Result&lt;Self&gt;</code>: manager for
+<code>&lt;PIDFilePath&gt;</code> or the platform default, with platform info detected.</li>
+<li><code>AcquireLock(&amp;self) -&gt; Result&lt;()&gt;</code>: refuses when a shutdown was requested
+or a PID file names a live Air process; otherwise writes
+<code>&lt;pid&gt;|&lt;timestamp&gt;|CHECKSUM:&lt;sha256&gt;</code> to a <code>.tmp</code> sibling, renames it to
+the PID file and sets <code>IsRunning</code>.</li>
+<li><code>IsAlreadyRunning(&amp;self) -&gt; Result&lt;bool&gt;</code>: reads the PID file, treats a
+malformed file as stale, cleans a stale file and reports whether the PID
+names a live Air process.</li>
+<li><code>ReleaseLock(&amp;self) -&gt; Result&lt;()&gt;</code>: clears <code>IsRunning</code> and the checksum,
+then removes the PID file and any <code>.tmp</code> sibling.</li>
+<li><code>GetStatus(&amp;self) -&gt; Result&lt;DaemonStatus&gt;</code>: snapshot of the running flag,
+PID file existence, PID, platform, service name and shutdown flag.</li>
+<li><code>GenerateServiceFile</code>/<code>InstallService</code>/<code>UninstallService</code>: systemd unit,
+launchd plist or Windows XML configuration for <code>Air-daemon</code>.</li>
+<li><code>MUST NOT</code> start a second instance when the PID file names a live Air
+process (mechanism: the <code>IsAlreadyRunning</code> check in <code>AcquireLock</code>,
+returning <code>ServiceUnavailable</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>The duplicate check is not an OS-level lock: two processes starting at the
+same moment can both pass it. The PID file’s checksum is never compared
+because the parser looks for <code>CHECKSUM:</code> in <code>parts[1]</code> while the file
+stores it in <code>parts[2]</code>.</li>
+<li>Process liveness is decided by <code>ps</code>/<code>tasklist</code> output containing <code>Air</code> or
+<code>daemon</code>; a reused PID running another program reads as not running.</li>
+<li>Service installation writes the file and, on systemd, runs <code>systemctl daemon-reload</code>; it does not enable, start or register the service. The
+launchd and Windows paths only write the file.</li>
+<li>No Mountain coordination and no state persistence across restarts live
+here: <code>RequestShutdown</code> and <code>ClearShutdownRequest</code> only set a flag, and
+<code>New</code> never fails.</li>
+<li>On non-Windows targets the three service methods return
+<code>ServiceUnavailable</code> for <code>Platform::Windows</code>.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Cleanup/index.html" title="mod LibraryAir::Daemon::DaemonManager::Cleanup">Cleanup</a></dt><dd>Cleanup: grouped methods</dd><dt><a class="mod" href="Generate/index.html" title="mod LibraryAir::Daemon::DaemonManager::Generate">Generate</a></dt><dd>Generate: grouped methods</dd><dt><a class="mod" href="Install/index.html" title="mod LibraryAir::Daemon::DaemonManager::Install">Install</a></dt><dd>Install: grouped methods</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::Daemon::DaemonManager::New">New</a></dt><dd>New: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::Daemon::DaemonManager::Struct">Struct</a></dt><dd>Daemon lifecycle manager: PID file, service files and shutdown flag.</dd></dl></section></div></main></body></html>

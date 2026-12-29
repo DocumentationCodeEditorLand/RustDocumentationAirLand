@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["BackgroundTask","ConfigWatchEnabled","GetWatcherStatus","StartAll","StopAll","WatcherStatus"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CollectSymbols","IndexDirectory","New","SearchFiles","SearchSymbols","ValidateAndExpandPath","VerifyIndexIntegrity"]};

@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Shared application state."><title>LibraryAir::ApplicationState::State::ApplicationState - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module ApplicationState</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Application<wbr>State</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#applicationstateapplicationstate-airs-shared-state" title="ApplicationState::ApplicationState: Air’s shared state">ApplicationState::ApplicationState: Air’s shared state</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Application<wbr>State::<wbr>State</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">ApplicationState</a>::<wbr><a href="../index.html">State</a></div><h1>Module <span>Application<wbr>State</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/ApplicationState/ApplicationState.rs.html#1-149">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Shared application state.</p>
+<h2 id="applicationstateapplicationstate-airs-shared-state"><a class="doc-anchor" href="#applicationstateapplicationstate-airs-shared-state">§</a>ApplicationState::ApplicationState: Air’s shared state</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Struct { Configuration, ConfigurationPath, ConfigurationUpdateLock, BindAddress, MemoryLimitMb, CPULimitPercent, DiskLimitMb, ServiceStatus, ActiveRequest, Metrics, Resources, Connection, BackgroundTask }</code>: the live
+daemon state shared through <code>Arc</code>; the configuration, the effective bind
+address and the three resource caps are <code>RwLock</code>-guarded, maps are
+<code>BBTreeMap</code>, metrics and resources are <code>RwLock</code>-guarded,
+<code>UpdateConfiguration</code> serializes through a <code>Mutex</code>, background handles sit
+behind a <code>Mutex&lt;Vec&lt;...&gt;&gt;</code>, and <code>RestartNotify</code> carries the restart
+request from the gRPC service to <code>RunDaemon</code>.</li>
+<li><code>New(Configuration: Arc&lt;AirConfig&gt;) -&gt; Result&lt;Self&gt;</code>: seeds zeroed metrics
+and resources, empty maps and the six service names in <code>Starting</code> state.</li>
+<li><code>RegisterConnection</code>: refuses empty IDs, protocol version 0, duplicate
+connection IDs and more than 10 Mountain connections per client
+(mechanism: <code>Result</code>, <code>AirError::Configuration</code>/<code>ResourceLimit</code>).</li>
+<li><code>UpdateHeartbeat</code>, <code>RemoveConnection</code>, <code>UpdateRequestStatus</code>,
+<code>UpdateServiceStatus</code>, <code>UpdateConfiguration</code> and <code>SetResourceLimits</code>
+refuse empty required strings and out-of-range values (mechanism:
+<code>Result</code>, <code>AirError::Configuration</code>/<code>ResourceLimit</code>).</li>
+<li><code>StopAllBackgroundTasks</code>: aborts and drains every stored <code>JoinHandle</code>;
+<code>RegisterBackgroundTask</code> stores handles so they can be aborted.</li>
+<li><code>GetBindAddress</code>/<code>SetBindAddress</code>: read and record the effective gRPC bind
+address the server bound.</li>
+<li><code>MUST</code> advance request counters only in <code>UpdateMetrics</code>; the counters
+start at zero.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>No cross-map transaction: a reader scanning one map sees a consistent map,
+not a snapshot across maps.</li>
+<li><code>GetNextMountainConnection</code> returns the first active Mountain entry, not a
+round-robin choice.</li>
+<li><code>UpdateConfiguration</code> validates the patched configuration through
+<code>ConfigurationManager::ImportFromJSON</code>, persists it through
+<code>ConfigurationManager::SaveConfiguration</code> (to the explicit <code>--Config</code> path
+when one was recorded, else the default config path) and swaps the live
+configuration so later <code>GetConfiguration</code> calls and service reads observe
+it. <code>SetResourceLimits</code> stores the supplied caps (<code>None</code> leaves the
+existing cap unchanged) and <code>CheckResourceLimits</code> compares those caps
+against the last sampled resource usage.</li>
+<li><code>ReplaceConfiguration</code> validates a configuration loaded by the hot-reload
+manager through <code>ConfigurationManager::ImportFromJSON</code> and swaps it into
+the live state without writing the file (the hot-reload manager already
+read the changed file).</li>
+<li><code>UpdateConfiguration</code> stores a changed <code>grpc.bind_address</code>, and the
+daemon’s startup bind selection uses <code>--Bind</code> when given, else the
+configured <code>gRPC.BindAddress</code>, else <code>DefaultBindAddress</code>; the running gRPC
+listener is not rebound, so a bind-address change takes effect on restart.
+<code>BindAddress</code> records the address the server actually bound and is what
+the gRPC health probe uses. Limits are checked only when a caller asks
+<code>CheckResourceLimits</code>; no background task samples or enforces them.</li>
+<li>The downloader re-reads the live <code>Downloader</code> section for its cache
+directory, HTTP timeout and per-download retry/timeout settings; the
+updater re-reads <code>Updates.Channel</code> and the check interval; the
+authentication service re-reads <code>Authentication.CredentialsPath</code> before
+credentials operations. Logging, the update cache/staging directories and
+the downloader concurrency limiter still use their startup values.</li>
+<li><code>UpdateResourceUsage</code> samples memory and CPU only (CPU sampling sleeps one
+second) and leaves disk and network figures unchanged.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Get/index.html" title="mod LibraryAir::ApplicationState::State::ApplicationState::Get">Get</a></dt><dd>Get: grouped methods</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::ApplicationState::State::ApplicationState::New">New</a></dt><dd>New: grouped methods</dd><dt><a class="mod" href="Register/index.html" title="mod LibraryAir::ApplicationState::State::ApplicationState::Register">Register</a></dt><dd>Register: grouped methods</dd><dt><a class="mod" href="Update/index.html" title="mod LibraryAir::ApplicationState::State::ApplicationState::Update">Update</a></dt><dd>Update: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::ApplicationState::State::ApplicationState::Struct">Struct</a></dt><dd>Application state structure</dd></dl></section></div></main></body></html>

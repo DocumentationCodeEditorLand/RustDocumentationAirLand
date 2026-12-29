@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["BackupCorruptedIndex","CreateNewIndex","EnsureIndexDirectory","LoadIndex","LoadOrCreateIndex","SaveIndex"]};

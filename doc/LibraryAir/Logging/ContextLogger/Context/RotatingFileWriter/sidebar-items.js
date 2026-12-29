@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CurrentPeriod","ImplWrite","New"],"struct":["Struct"]};

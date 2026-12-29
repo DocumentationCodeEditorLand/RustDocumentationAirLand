@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="HealthCheck::Manager::HealthCheckManager: the health registry"><title>LibraryAir::HealthCheck::Manager::HealthCheckManager - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module HealthCheckManager</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Health<wbr>Check<wbr>Manager</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#healthcheckmanagerhealthcheckmanager-the-health-registry" title="HealthCheck::Manager::HealthCheckManager: the health registry">HealthCheck::Manager::HealthCheckManager: the health registry</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Health<wbr>Check::<wbr>Manager</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">HealthCheck</a>::<wbr><a href="../index.html">Manager</a></div><h1>Module <span>Health<wbr>Check<wbr>Manager</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/HealthCheck/Manager/HealthCheckManager.rs.html#1-103">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="healthcheckmanagerhealthcheckmanager-the-health-registry"><a class="doc-anchor" href="#healthcheckmanagerhealthcheckmanager-the-health-registry">§</a>HealthCheck::Manager::HealthCheckManager: the health registry</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>HealthCheckManager::new(&lt;Config&gt;) -&gt; Self</code>: registry with an empty status
+map, history and recovery-action map, and the given or default
+configuration.</li>
+<li><code>AttachApplicationState(&amp;self, &lt;State&gt;)</code>: attaches the application state
+read by the probes; later calls are ignored.</li>
+<li><code>RegisterService(&amp;self, &lt;Name&gt;, &lt;Level&gt;) -&gt; Result&lt;()&gt;</code>: inserts the
+service as <code>Unknown</code> with failure count 0.</li>
+<li><code>CheckService(&amp;self, &lt;Name&gt;) -&gt; Result&lt;HealthStatus&gt;</code>: runs the named
+service’s probe under a 10 s timeout, updates the status, appends a
+history record, triggers recovery when enabled and returns the status.</li>
+<li><code>GetOverallHealth(&amp;self) -&gt; HealthStatus</code>: <code>Unhealthy</code> if any service is,
+else <code>Degraded</code> if any is, else <code>Healthy</code> if any is, else <code>Unknown</code>.</li>
+<li><code>GetHealthHistory(&amp;self, &lt;Service&gt;, &lt;Limit&gt;) -&gt; Vec&lt;HealthCheckRecord&gt;</code>:
+newest-first records, optionally filtered and limited.</li>
+<li><code>GetHealthStatistics(&amp;self) -&gt; HealthStatistics</code>: status counts plus the
+average response time and healthy-record percentage over history.</li>
+<li><code>MUST</code> record every check that updates a service in <code>HealthHistory</code>
+(mechanism: <code>RecordHealthCheck</code> after <code>UpdateServiceHealth</code>).</li>
+<li><code>MUST NOT</code> grow history past <code>HistoryRetention</code>: one oldest record is
+removed per append (mechanism: the trim in <code>RecordHealthCheck</code>).</li>
+<li>Refuses a check for an unregistered service: <code>UpdateServiceHealth</code> returns
+<code>Internal</code> (mechanism: <code>Result</code>).</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>Probes require <code>AttachApplicationState</code>; without it a check reports
+<code>Unhealthy</code>. The authentication, updates, downloader and indexing probes
+read the service’s recorded <code>ServiceStatus</code>, the gRPC probe connects to
+the effective bind address recorded on the application state, and the
+connections probe reads <code>GetConnectionHealthReport</code>. The configuration’s
+<code>ResponseTimeThresholdMs</code> is used only for recovery decisions.</li>
+<li>Recovery is dispatched by hard-coded service-name match (<code>authentication</code>,
+<code>updates</code>, <code>downloader</code>, <code>indexing</code>, <code>grpc</code>, <code>connections</code>); the restart
+functions log their actions. <code>RecoveryTrigger</code> and <code>RecoveryActionType</code>
+values are not consulted.</li>
+<li><code>HandleCriticalAlerts</code> fires every registered recovery action for an
+<code>Unhealthy</code> service while <code>RetryCount &lt; MaxRetries</code> (increments
+<code>RetryCount</code>, then runs <code>PerformRecoveryAction</code>);
+<code>HandleResponseTimeRecovery</code> fires actions whose <code>Trigger</code> is
+<code>ResponseTimeExceeds(limit)</code> with <code>ResponseTime &gt; limit</code> the same way.
+<code>RecoveryActionType</code> values are not consulted.</li>
+<li><code>GetHealthStatistics</code> divides by the history length, so records with no
+measured response time still count toward the average denominator.</li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Check/index.html" title="mod LibraryAir::HealthCheck::Manager::HealthCheckManager::Check">Check</a></dt><dd>Check: grouped methods</dd><dt><a class="mod" href="Handle/index.html" title="mod LibraryAir::HealthCheck::Manager::HealthCheckManager::Handle">Handle</a></dt><dd>Handle: grouped methods</dd><dt><a class="mod" href="New/index.html" title="mod LibraryAir::HealthCheck::Manager::HealthCheckManager::New">New</a></dt><dd>New: grouped methods</dd><dt><a class="mod" href="Restartg/index.html" title="mod LibraryAir::HealthCheck::Manager::HealthCheckManager::Restartg">Restartg</a></dt><dd>Restartg: grouped methods</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.Struct.html" title="struct LibraryAir::HealthCheck::Manager::HealthCheckManager::Struct">Struct</a></dt><dd>Health check manager: status map, history, recovery rules and thresholds.</dd></dl></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CalculateLevenshteinDistance","CalculateRelevance","FindExactMatches","FindFuzzyMatches","FindRegexMatches","ImplForRef","MatchesFilters"]};

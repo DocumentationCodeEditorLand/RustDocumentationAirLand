@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["Calculate","Live","New","Resume","Verify","Verify2"]};

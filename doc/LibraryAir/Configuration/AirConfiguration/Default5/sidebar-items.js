@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["DefaultIndexingDirectory","DefaultIndexingUpdateInterval","DefaultLoggingConsoleEnabled","DefaultLoggingFilePath","DefaultLoggingLevel","DefaultMaxParallelIndexing","LoggingConfig"]};

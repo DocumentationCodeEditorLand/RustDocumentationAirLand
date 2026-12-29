@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Element\Air\Configuration\Source\Plugins\Runtime\PluginLoader.rs`."><title>PluginLoader.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">LibraryAir\Plugins\Runtime/</div>PluginLoader.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! # LibraryAir::Plugins::Runtime::PluginLoader: plugin discovery and loading
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! ## Contract
+<a href=#4 id=4 data-nosnippet>4</a>//!
+<a href=#5 id=5 data-nosnippet>5</a>//! - `PluginLoader { PluginPaths }`: discovery paths, defaulting to
+<a href=#6 id=6 data-nosnippet>6</a>//!   `/usr/local/lib/Air/plugins` and `~/.local/share/Air/plugins`;
+<a href=#7 id=7 data-nosnippet>7</a>//!   `AddPath(&lt;Path&gt;)` appends one.
+<a href=#8 id=8 data-nosnippet>8</a>//! - `DiscoverAll(&amp;self) -&gt; Result&lt;Vec&lt;PluginDiscoveryResult&gt;&gt;`: calls
+<a href=#9 id=9 data-nosnippet>9</a>//!   `DiscoverInPath` for each path, logs a warning on tag `extensions` when
+<a href=#10 id=10 data-nosnippet>10</a>//!   one fails, and returns the collected results.
+<a href=#11 id=11 data-nosnippet>11</a>//! - `DiscoverInPath(&amp;self, &lt;Path&gt;) -&gt; Result&lt;Vec&lt;PluginDiscoveryResult&gt;&gt;`:
+<a href=#12 id=12 data-nosnippet>12</a>//!   expands a leading `~` through `ConfigurationManager::ExpandPath` (the
+<a href=#13 id=13 data-nosnippet>13</a>//!   platform home directory, accepting both `/` and `\` after `~`), scans each
+<a href=#14 id=14 data-nosnippet>14</a>//!   subdirectory for a `plugin.json` manifest, parses it as `PluginManifest`
+<a href=#15 id=15 data-nosnippet>15</a>//!   and returns one result per manifest with `plugin_id` = `metadata.id`,
+<a href=#16 id=16 data-nosnippet>16</a>//!   `enabled: true`, in manifest-path order; a missing directory yields an
+<a href=#17 id=17 data-nosnippet>17</a>//!   empty list, an unreadable or invalid manifest is skipped, and an
+<a href=#18 id=18 data-nosnippet>18</a>//!   unreadable directory is an `AirError::FileSystem` error.
+<a href=#19 id=19 data-nosnippet>19</a>//! - `LoadFromDiscovery(&amp;self, &lt;Discovery&gt;) -&gt; Result&lt;Arc&lt;Box&lt;dyn Plugin&gt;&gt;&gt;`:
+<a href=#20 id=20 data-nosnippet>20</a>//!   reads `&lt;Discovery&gt;.ManifestPath`, parses the manifest, refuses a manifest
+<a href=#21 id=21 data-nosnippet>21</a>//!   whose `plugin.id` differs from `&lt;Discovery&gt;.plugin_id`, refuses an empty
+<a href=#22 id=22 data-nosnippet>22</a>//!   `main` or a `main` that does not exist beside the manifest, and returns a
+<a href=#23 id=23 data-nosnippet>23</a>//!   `LoadedPlugin` carrying the manifest metadata, sandbox configuration and
+<a href=#24 id=24 data-nosnippet>24</a>//!   resolved entry point (mechanism: `Result`).
+<a href=#25 id=25 data-nosnippet>25</a>//! - `LoadedPlugin` runs its `main` entry when it is a native executable: a
+<a href=#26 id=26 data-nosnippet>26</a>//!   Windows `.exe` or a Unix file with an execute bit. `OnLoad` and `OnStart`
+<a href=#27 id=27 data-nosnippet>27</a>//!   spawn the process with `AIR_PLUGIN_ID` and `AIR_PLUGIN_MANIFEST` in its
+<a href=#28 id=28 data-nosnippet>28</a>//!   environment and its working directory beside the manifest, under the OS
+<a href=#29 id=29 data-nosnippet>29</a>//!   sandbox described below, capturing stdout/stderr lines into a bounded
+<a href=#30 id=30 data-nosnippet>30</a>//!   200-line / 4096-character-per-line ring and the `extensions` dev log;
+<a href=#31 id=31 data-nosnippet>31</a>//!   `OnStop` and `OnUnload` terminate the sandbox, then kill and reap the
+<a href=#32 id=32 data-nosnippet>32</a>//!   child. A JavaScript/TypeScript entry
+<a href=#33 id=33 data-nosnippet>33</a>//!   (`.js`/`.mjs`/`.cjs`/`.ts`/`.mts`/`.cts`), a `.wasm` module, a batch file
+<a href=#34 id=34 data-nosnippet>34</a>//!   or any other non-executable entry is refused by `OnLoad`/`OnStart` with
+<a href=#35 id=35 data-nosnippet>35</a>//!   `AirError::Plugin` naming the entry, because Air has no script or WASM
+<a href=#36 id=36 data-nosnippet>36</a>//!   plugin runtime.
+<a href=#37 id=37 data-nosnippet>37</a>//! - Sandbox enforcement: the effective `PluginSandboxConfig` is the manifest's
+<a href=#38 id=38 data-nosnippet>38</a>//!   `sandbox` section, replaced by `Plugin::SetSandboxConfig` when
+<a href=#39 id=39 data-nosnippet>39</a>//!   `PluginManager::register` installs the host config; `None` means the
+<a href=#40 id=40 data-nosnippet>40</a>//!   default (enabled, 128 MB, 10 % CPU, 30 s, no network or filesystem). When
+<a href=#41 id=41 data-nosnippet>41</a>//!   enabled, `PluginSandbox::Prepare` and `PluginSandbox::Attach` apply OS
+<a href=#42 id=42 data-nosnippet>42</a>//!   limits at spawn: on Windows a Job Object with per-process and job-wide
+<a href=#43 id=43 data-nosnippet>43</a>//!   committed-memory caps (`MaxMemoryMb`), a hard CPU rate cap
+<a href=#44 id=44 data-nosnippet>44</a>//!   (`MaxCPUPercent`), kill-on-job-close, no breakaway and a host timer that
+<a href=#45 id=45 data-nosnippet>45</a>//!   terminates the job after `TimeoutSecs`; on Linux/other Unix `RLIMIT_AS`
+<a href=#46 id=46 data-nosnippet>46</a>//!   from `MaxMemoryMb`, a new process group killed by `Stop` and the timeout,
+<a href=#47 id=47 data-nosnippet>47</a>//!   and `PR_SET_PDEATHSIG(SIGKILL)` on Linux/Android; on macOS a
+<a href=#48 id=48 data-nosnippet>48</a>//!   `sandbox-exec` profile enforcing `NetworkAllowed`, `FilesystemAllowed` and
+<a href=#49 id=49 data-nosnippet>49</a>//!   `AllowedPaths` plus the Unix limits. If the sandbox cannot be attached the
+<a href=#50 id=50 data-nosnippet>50</a>//!   child is killed and reaped and `Spawn` returns `AirError::Plugin`.
+<a href=#51 id=51 data-nosnippet>51</a>//! - A child that exited on its own is detected on the next `OnLoad`/`OnStart`
+<a href=#52 id=52 data-nosnippet>52</a>//!   or `GetState` call: its exit status is recorded in `lastExit`, logged as
+<a href=#53 id=53 data-nosnippet>53</a>//!   an error, and the next spawn starts a fresh child. `GetState` answers `{
+<a href=#54 id=54 data-nosnippet>54</a>//!   kind, lastExit, output, running }` so the manager and diagnostics can see
+<a href=#55 id=55 data-nosnippet>55</a>//!   the captured tail and whether the child is still alive.
+<a href=#56 id=56 data-nosnippet>56</a>//!
+<a href=#57 id=57 data-nosnippet>57</a>//! ## Limits
+<a href=#58 id=58 data-nosnippet>58</a>//!
+<a href=#59 id=59 data-nosnippet>59</a>//! - A plugin whose `main` is not a native executable is manifest-only: the
+<a href=#60 id=60 data-nosnippet>60</a>//!   loader returns it, but its first lifecycle hook refuses explicitly.
+<a href=#61 id=61 data-nosnippet>61</a>//!   Inter-plugin messages are refused by the trait default.
+<a href=#62 id=62 data-nosnippet>62</a>//! - A sandboxed plugin still runs as the host user with the inherited
+<a href=#63 id=63 data-nosnippet>63</a>//!   environment; the sandbox is process-level and does not drop privileges. On
+<a href=#64 id=64 data-nosnippet>64</a>//!   Windows `NetworkAllowed`, `FilesystemAllowed` and `AllowedPaths` are
+<a href=#65 id=65 data-nosnippet>65</a>//!   advisory (Job Objects cannot restrict network or filesystem access). On
+<a href=#66 id=66 data-nosnippet>66</a>//!   Linux `MaxCPUPercent`, `NetworkAllowed`, `FilesystemAllowed` and
+<a href=#67 id=67 data-nosnippet>67</a>//!   `AllowedPaths` are advisory (no seccomp/cgroup/namespace layer is
+<a href=#68 id=68 data-nosnippet>68</a>//!   installed). On macOS `MaxCPUPercent` is advisory and the `sandbox-exec`
+<a href=#69 id=69 data-nosnippet>69</a>//!   branch was not compiled or executed on the Windows host that authored it.
+<a href=#70 id=70 data-nosnippet>70</a>//!   `PluginPermission` host lists are never consulted by the sandbox. See
+<a href=#71 id=71 data-nosnippet>71</a>//!   `PluginSandbox` for the full per-OS matrix and the remaining limits
+<a href=#72 id=72 data-nosnippet>72</a>//!   (assignment race after `CreateProcess`, `RLIMIT_AS` vs resident memory,
+<a href=#73 id=73 data-nosnippet>73</a>//!   deprecated `sandbox-exec`).
+<a href=#74 id=74 data-nosnippet>74</a>//! - Crash detection is pull-based: a crash is noticed only when `GetState` or
+<a href=#75 id=75 data-nosnippet>75</a>//!   the next `OnLoad`/`OnStart` reads the child, not through a background
+<a href=#76 id=76 data-nosnippet>76</a>//!   watcher, so the manager can report `running: true` until one of those
+<a href=#77 id=77 data-nosnippet>77</a>//!   calls happens. Captured output is an in-memory tail, not a log file; a
+<a href=#78 id=78 data-nosnippet>78</a>//!   plugin that floods stdout has older lines dropped, and stdin is closed.
+<a href=#79 id=79 data-nosnippet>79</a>//! - A plugin is a directory with a `plugin.json` manifest; loose files and
+<a href=#80 id=80 data-nosnippet>80</a>//!   manifests with another name are not discovered.
+<a href=#81 id=81 data-nosnippet>81</a>
+<a href=#82 id=82 data-nosnippet>82</a></span><span class="kw">pub mod </span>MainKind;
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a><span class="kw">pub mod </span>MainKindOf;
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a><span class="kw">pub mod </span>MaxOutputLines;
+<a href=#87 id=87 data-nosnippet>87</a>
+<a href=#88 id=88 data-nosnippet>88</a><span class="kw">pub mod </span>MaxOutputLineChars;
+<a href=#89 id=89 data-nosnippet>89</a>
+<a href=#90 id=90 data-nosnippet>90</a><span class="kw">pub mod </span>CaptureStream;
+<a href=#91 id=91 data-nosnippet>91</a>
+<a href=#92 id=92 data-nosnippet>92</a><span class="kw">pub mod </span>LoadedPlugin;
+<a href=#93 id=93 data-nosnippet>93</a>
+<a href=#94 id=94 data-nosnippet>94</a><span class="kw">pub mod </span>PluginLoader;
+<a href=#95 id=95 data-nosnippet>95</a>
+<a href=#96 id=96 data-nosnippet>96</a><span class="kw">use </span>std::{
+<a href=#97 id=97 data-nosnippet>97</a>	collections::VecDeque,
+<a href=#98 id=98 data-nosnippet>98</a>	path::{Path, PathBuf},
+<a href=#99 id=99 data-nosnippet>99</a>	process::Stdio,
+<a href=#100 id=100 data-nosnippet>100</a>	sync::Arc,
+<a href=#101 id=101 data-nosnippet>101</a>};
+<a href=#102 id=102 data-nosnippet>102</a>
+<a href=#103 id=103 data-nosnippet>103</a><span class="kw">use </span>async_trait::async_trait;
+<a href=#104 id=104 data-nosnippet>104</a>
+<a href=#105 id=105 data-nosnippet>105</a><span class="kw">use crate</span>::{
+<a href=#106 id=106 data-nosnippet>106</a>	AirError,
+<a href=#107 id=107 data-nosnippet>107</a>	Plugins::{
+<a href=#108 id=108 data-nosnippet>108</a>		Contract::{
+<a href=#109 id=109 data-nosnippet>109</a>			Plugin::Trait <span class="kw">as </span>Plugin,
+<a href=#110 id=110 data-nosnippet>110</a>			PluginHooks::Trait <span class="kw">as </span>PluginHooks,
+<a href=#111 id=111 data-nosnippet>111</a>			PluginManifest::Struct <span class="kw">as </span>PluginManifest,
+<a href=#112 id=112 data-nosnippet>112</a>			PluginMetadata::Struct <span class="kw">as </span>PluginMetadata,
+<a href=#113 id=113 data-nosnippet>113</a>		},
+<a href=#114 id=114 data-nosnippet>114</a>		Model::PluginDiscoveryResult::Struct <span class="kw">as </span>PluginDiscoveryResult,
+<a href=#115 id=115 data-nosnippet>115</a>		Runtime::PluginSandboxConfig::Struct <span class="kw">as </span>PluginSandboxConfig,
+<a href=#116 id=116 data-nosnippet>116</a>	},
+<a href=#117 id=117 data-nosnippet>117</a>	<span class="prelude-ty">Result</span>,
+<a href=#118 id=118 data-nosnippet>118</a>	dev_log,
+<a href=#119 id=119 data-nosnippet>119</a>};
+</code></pre></div></section></main></body></html>

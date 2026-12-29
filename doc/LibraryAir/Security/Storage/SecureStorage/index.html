@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="LibraryAir::Security::SecureStorage: credential store with derived-key XOR"><title>LibraryAir::Security::Storage::SecureStorage - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module SecureStorage</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../LibraryAir/index.html">Library<wbr>Air</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module Secure<wbr>Storage</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#libraryairsecuritysecurestorage-credential-store-with-derived-key-xor" title="LibraryAir::Security::SecureStorage: credential store with derived-key XOR">LibraryAir::Security::SecureStorage: credential store with derived-key XOR</a><ul><li><a href="#contract" title="Contract">Contract</a></li><li><a href="#limits" title="Limits">Limits</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In Library<wbr>Air::<wbr>Security::<wbr>Storage</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">LibraryAir</a>::<wbr><a href="../../index.html">Security</a>::<wbr><a href="../index.html">Storage</a></div><h1>Module <span>Secure<wbr>Storage</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/LibraryAir/Security/SecureStorage.rs.html#1-89">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="libraryairsecuritysecurestorage-credential-store-with-derived-key-xor"><a class="doc-anchor" href="#libraryairsecuritysecurestorage-credential-store-with-derived-key-xor">§</a>LibraryAir::Security::SecureStorage: credential store with derived-key XOR</h2><h3 id="contract"><a class="doc-anchor" href="#contract">§</a>Contract</h3>
+<ul>
+<li><code>Struct { credentials, master_key, key_version, auditor }</code>: credential
+store keyed by name, holding an encrypted record per key and a
+<code>SecureBytes</code> master key.</li>
+<li><code>EncryptedCredential { cipher_text, salt, nonce, key_version, created_at }</code> and <code>KeyRotationResult { old_key_version, new_key_version, credentials_rotated, timestamp }</code>: serializable records.</li>
+<li><code>New(&lt;MasterKey&gt;, &lt;Auditor&gt;) -&gt; Self</code>: wraps the key in <code>SecureBytes</code>,
+sets <code>key_version</code> to 1 and spawns an audit event <code>KeyGenerated</code>.</li>
+<li><code>DeriveKeyFromPassword(&lt;Password&gt;, &lt;Salt&gt;) -&gt; (Vec&lt;u8&gt;, [u8; 16])</code>:
+derives a 32-byte key with PBKDF2-HMAC-SHA256 at 100,000 iterations,
+generating a 16-byte salt when none is given.</li>
+<li><code>Store(&lt;Key&gt;, &lt;Credential&gt;) -&gt; Result&lt;()&gt;</code>: encrypts the credential with a
+random 12-byte nonce and 16-byte salt, replaces any existing entry and
+logs a <code>ConfigChange</code> event.</li>
+<li><code>Retrieve(&lt;Key&gt;) -&gt; Result&lt;Option&lt;String&gt;&gt;</code>: decrypts the stored record
+and logs an <code>AuthSuccess</code> event when present, returning <code>Ok(None)</code> when
+absent; malformed base64 or UTF-8 becomes <code>AirError::Internal</code> (mechanism:
+<code>Result</code>).</li>
+<li><code>RotateMasterKey(&lt;NewKey&gt;) -&gt; Result&lt;KeyRotationResult&gt;</code>: decrypts every
+stored credential, installs <code>NewKey</code>, increments <code>key_version</code> and
+re-encrypts each credential with a fresh salt and nonce; logs a
+<code>KeyRotation</code> event and returns the old/new versions and count.</li>
+<li><code>ClearAll() -&gt; Result&lt;()&gt;</code>: removes every credential and logs a
+<code>ConfigChange</code> event.</li>
+<li><code>CredentialCount() -&gt; usize</code> and <code>ListCredentials() -&gt; Vec&lt;String&gt;</code>: count
+and list stored keys without decrypting.</li>
+</ul>
+<h3 id="limits"><a class="doc-anchor" href="#limits">§</a>Limits</h3>
+<ul>
+<li>The cipher is XOR of the plaintext with repeating subkey, nonce and salt
+bytes, not AES-GCM; it provides no authentication or integrity check.</li>
+<li>Only the master key and derived subkeys are <code>SecureBytes</code>; stored cipher
+text, salts and nonces are plain <code>String</code>s, and <code>Retrieve</code> returns the
+plaintext as a <code>String</code>.</li>
+<li><code>Store</code> logs a warning when it replaces an existing credential; <code>New</code>
+spawns its audit event on a detached task.</li>
+<li><code>Retrieve</code> logs no event for a missing key; <code>CredentialCount</code> and
+<code>ListCredentials</code> do not audit.</li>
+<li><code>DeriveKeyFromPassword</code> truncates a provided salt longer than 16 bytes and
+zero-pads a shorter one.</li>
+</ul>
+<p>Cohesive mechanism: <code>Struct</code>, <code>EncryptedCredential</code> and <code>KeyRotationResult</code>
+share the store’s records and rotation result.
+Implementation detail: <code>StandardDecode</code> is a private helper used only by
+<code>Struct</code> methods.</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="EncryptedCredential/index.html" title="mod LibraryAir::Security::Storage::SecureStorage::EncryptedCredential">Encrypted<wbr>Credential</a></dt><dt><a class="mod" href="KeyRotationResult/index.html" title="mod LibraryAir::Security::Storage::SecureStorage::KeyRotationResult">KeyRotation<wbr>Result</a></dt><dt><a class="mod" href="SecureStorageStruct/index.html" title="mod LibraryAir::Security::Storage::SecureStorage::SecureStorageStruct">Secure<wbr>Storage<wbr>Struct</a></dt><dt><a class="mod" href="StandardDecode/index.html" title="mod LibraryAir::Security::Storage::SecureStorage::StandardDecode">Standard<wbr>Decode</a></dt></dl></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CaptureStream","LoadedPlugin","MainKind","MainKindOf","MaxOutputLineChars","MaxOutputLines","PluginLoader"]};

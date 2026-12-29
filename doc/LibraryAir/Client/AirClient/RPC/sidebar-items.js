@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["Auth","Configuration","Downloads","Indexing","Status","Updates"]};

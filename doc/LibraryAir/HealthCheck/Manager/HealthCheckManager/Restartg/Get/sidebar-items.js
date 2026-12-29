@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["GetHealthHistory","GetHealthStatistics","RegisterRecoveryAction"]};

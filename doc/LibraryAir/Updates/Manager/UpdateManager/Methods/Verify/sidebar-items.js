@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CreateBackup","GetAvailableRollbackVersions","GetDiskSpaceWindows","RollbackToBackup","RollbackToVersion","ValidateDiskSpace","VerifyChecksumWithAlgorithm","VerifySignature"]};

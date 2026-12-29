@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["Current"],"mod":["New","Validate","WithMetadata","WithMetadataMap","WithSessionID","WithUserID"],"struct":["Struct"]};

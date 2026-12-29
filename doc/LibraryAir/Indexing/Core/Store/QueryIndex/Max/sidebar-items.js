@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["MaxSearchResultsDefault","PaginatedSearchResults","QueryIndexSearch","SanitizeSearchQuery","SearchMatch","SearchMode","SearchQuery","SearchResult"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["PackageFormat","PlatformConfig","PlatformMetadata","UpdateChannel","UpdateInfo","UpdateStatus","UpdateTelemetry","VersionCompare"]};

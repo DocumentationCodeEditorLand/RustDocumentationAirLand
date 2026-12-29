@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["CalculateIndexChecksum","CreateFileMetadata","CreateNewIndex","CreateSymbolInfo","CreateSymbolLocation","GenerateIndexVersion"]};

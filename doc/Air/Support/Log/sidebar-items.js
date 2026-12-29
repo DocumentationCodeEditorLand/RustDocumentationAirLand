@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["FollowLogFile","LogLineMatches","NewestLogFile","NewestLogFileForPrefix","PrintLogTail","ResolveLogFile"]};

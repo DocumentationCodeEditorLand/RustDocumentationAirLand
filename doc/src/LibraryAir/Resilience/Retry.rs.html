@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Element\Air\Configuration\Source\Resilience\Retry.rs`."><title>Retry.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="LibraryAir" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (bd0fb336e 2026-12-21)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">LibraryAir\Resilience/</div>Retry.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! # LibraryAir::Resilience::Retry: backoff retry with jitter and budgets
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! ## Contract
+<a href=#4 id=4 data-nosnippet>4</a>//!
+<a href=#5 id=5 data-nosnippet>5</a>//! - `ErrorClass { Transient, NonRetryable, RateLimited, ServerError, Unknown
+<a href=#6 id=6 data-nosnippet>6</a>//!   }`: error classification.
+<a href=#7 id=7 data-nosnippet>7</a>//! - `RetryPolicy { MaxRetries, InitialIntervalMs, MaxIntervalMs,
+<a href=#8 id=8 data-nosnippet>8</a>//!   BackoffMultiplier, JitterFactor, BudgetPerMinute, ErrorClassification }`:
+<a href=#9 id=9 data-nosnippet>9</a>//!   serializable retry settings; `Default` uses 3 retries, 1000 ms initial,
+<a href=#10 id=10 data-nosnippet>10</a>//!   32000 ms max, 2.0 multiplier, 0.1 jitter, 100 calls/min and eleven
+<a href=#11 id=11 data-nosnippet>11</a>//!   message-pattern entries.
+<a href=#12 id=12 data-nosnippet>12</a>//! - `RetryEvent { Service, Attempt, ErrorClass, DelayMs, Success, ErrorMessage
+<a href=#13 id=13 data-nosnippet>13</a>//!   }`: serializable telemetry event.
+<a href=#14 id=14 data-nosnippet>14</a>//! - `RetryManager::new(&lt;Policy&gt;) -&gt; Self`: creates a manager with an empty
+<a href=#15 id=15 data-nosnippet>15</a>//!   budget map and a broadcast channel (capacity 1000) for `RetryEvent`.
+<a href=#16 id=16 data-nosnippet>16</a>//! - `CalculateRetryDelay(&lt;Attempt&gt;) -&gt; Duration`: exponential backoff with
+<a href=#17 id=17 data-nosnippet>17</a>//!   jitter, capped at `MaxIntervalMs`; attempt 0 returns zero.
+<a href=#18 id=18 data-nosnippet>18</a>//! - `CalculateAdaptiveRetryDelay(&lt;ErrorType&gt;, &lt;Attempt&gt;) -&gt; Duration`: looks
+<a href=#19 id=19 data-nosnippet>19</a>//!   up `ErrorType` in `ErrorClassification` and chooses 5 s per attempt for
+<a href=#20 id=20 data-nosnippet>20</a>//!   rate limits, `InitialIntervalMs * 2^attempt` for server errors, backoff
+<a href=#21 id=21 data-nosnippet>21</a>//!   for transient errors and 100 ms otherwise.
+<a href=#22 id=22 data-nosnippet>22</a>//! - `ClassifyError(&lt;Message&gt;) -&gt; ErrorClass`: case-insensitive substring match
+<a href=#23 id=23 data-nosnippet>23</a>//!   over `ErrorClassification` keys with `_` treated as a space; `Unknown`
+<a href=#24 id=24 data-nosnippet>24</a>//!   when none matches.
+<a href=#25 id=25 data-nosnippet>25</a>//! - `CanRetry(&lt;Service&gt;) -&gt; bool`: returns whether the per-service budget
+<a href=#26 id=26 data-nosnippet>26</a>//!   allows another attempt; a newly inserted service budget returns `false`
+<a href=#27 id=27 data-nosnippet>27</a>//!   without recording an attempt.
+<a href=#28 id=28 data-nosnippet>28</a>//! - `PublishRetryEvent(&lt;RetryEvent&gt;)`: sends the event on the broadcast
+<a href=#29 id=29 data-nosnippet>29</a>//!   channel, ignoring the absence of subscribers.
+<a href=#30 id=30 data-nosnippet>30</a>//! - `ValidatePolicy() -&gt; Result&lt;(), String&gt;`: refuses zero retries, zero or
+<a href=#31 id=31 data-nosnippet>31</a>//!   inverted intervals, a multiplier at or below 1.0, a jitter outside 0..=1
+<a href=#32 id=32 data-nosnippet>32</a>//!   and a zero budget (mechanism: `Result`).
+<a href=#33 id=33 data-nosnippet>33</a>//!
+<a href=#34 id=34 data-nosnippet>34</a>//! ## Limits
+<a href=#35 id=35 data-nosnippet>35</a>//!
+<a href=#36 id=36 data-nosnippet>36</a>//! - `ClassifyError` iterates a `HashMap`, so overlapping patterns (for example
+<a href=#37 id=37 data-nosnippet>37</a>//!   `timeout` and `gateway_timeout`) resolve in unspecified order.
+<a href=#38 id=38 data-nosnippet>38</a>//! - `CalculateAdaptiveRetryDelay` looks up the exact message key, not the
+<a href=#39 id=39 data-nosnippet>39</a>//!   classified error, and can overflow `u32`/`u64` for large attempts.
+<a href=#40 id=40 data-nosnippet>40</a>//! - `CanRetry` records an attempt only when the service budget already exists.
+<a href=#41 id=41 data-nosnippet>41</a>//! - `ValidatePolicy` accepts a NaN `JitterFactor` because both comparisons
+<a href=#42 id=42 data-nosnippet>42</a>//!   return `false`.
+<a href=#43 id=43 data-nosnippet>43</a>//! - No retry loop here; `ResilienceOrchestrator::ExecuteResilient` owns it.
+<a href=#44 id=44 data-nosnippet>44</a>//!
+<a href=#45 id=45 data-nosnippet>45</a>//! Cohesive mechanism: `RetryPolicy`, `RetryManager`, `RetryEvent` and
+<a href=#46 id=46 data-nosnippet>46</a>//! `ErrorClass` share the budget map and event channel.
+<a href=#47 id=47 data-nosnippet>47</a>//! Implementation detail: `RetryBudget` is used only by
+<a href=#48 id=48 data-nosnippet>48</a>//! `RetryManager::CanRetry`.
+<a href=#49 id=49 data-nosnippet>49</a>
+<a href=#50 id=50 data-nosnippet>50</a></span><span class="attr">#[path = <span class="string">"Retry/ErrorClass.rs"</span>]
+<a href=#51 id=51 data-nosnippet>51</a></span><span class="kw">pub mod </span>ErrorClass;
+<a href=#52 id=52 data-nosnippet>52</a>
+<a href=#53 id=53 data-nosnippet>53</a><span class="attr">#[path = <span class="string">"Retry/RetryPolicy.rs"</span>]
+<a href=#54 id=54 data-nosnippet>54</a></span><span class="kw">pub mod </span>RetryPolicy;
+<a href=#55 id=55 data-nosnippet>55</a>
+<a href=#56 id=56 data-nosnippet>56</a><span class="attr">#[path = <span class="string">"Retry/RetryBudget.rs"</span>]
+<a href=#57 id=57 data-nosnippet>57</a></span><span class="kw">pub mod </span>RetryBudget;
+<a href=#58 id=58 data-nosnippet>58</a>
+<a href=#59 id=59 data-nosnippet>59</a><span class="attr">#[path = <span class="string">"Retry/RetryEvent.rs"</span>]
+<a href=#60 id=60 data-nosnippet>60</a></span><span class="kw">pub mod </span>RetryEvent;
+<a href=#61 id=61 data-nosnippet>61</a>
+<a href=#62 id=62 data-nosnippet>62</a><span class="attr">#[path = <span class="string">"Retry/RetryManager.rs"</span>]
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="kw">pub mod </span>RetryManager;
+<a href=#64 id=64 data-nosnippet>64</a>
+<a href=#65 id=65 data-nosnippet>65</a><span class="kw">use </span>std::{
+<a href=#66 id=66 data-nosnippet>66</a>	collections::HashMap,
+<a href=#67 id=67 data-nosnippet>67</a>	sync::Arc,
+<a href=#68 id=68 data-nosnippet>68</a>	time::{Duration, Instant},
+<a href=#69 id=69 data-nosnippet>69</a>};
+<a href=#70 id=70 data-nosnippet>70</a>
+<a href=#71 id=71 data-nosnippet>71</a><span class="kw">use </span>bbtree::BBTreeMap;
+<a href=#72 id=72 data-nosnippet>72</a><span class="kw">use </span>serde::{Deserialize, Serialize};
+<a href=#73 id=73 data-nosnippet>73</a><span class="kw">use </span>tokio::sync::broadcast;
+<a href=#74 id=74 data-nosnippet>74</a>
+<a href=#75 id=75 data-nosnippet>75</a><span class="kw">use </span><span class="kw">crate</span>::dev_log;
+</code></pre></div></section></main></body></html>
