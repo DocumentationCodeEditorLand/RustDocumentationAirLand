@@ -2,23 +2,34 @@
 <a href=#2 id=2 data-nosnippet>2</a>	<span class="doccomment">/// Create a bucket with `bytes_per_sec` sustained throughput and
 <a href=#3 id=3 data-nosnippet>3</a>	/// a burst buffer of `capacity_factor` seconds' worth of tokens.
 <a href=#4 id=4 data-nosnippet>4</a>	</span><span class="kw">pub fn </span>new(bytes_per_sec:u64, capacity_factor:f64) -&gt; <span class="self">Self </span>{
-<a href=#5 id=5 data-nosnippet>5</a>		<span class="kw">let </span>refill_rate = bytes_per_sec <span class="kw">as </span>f64;
-<a href=#6 id=6 data-nosnippet>6</a>
-<a href=#7 id=7 data-nosnippet>7</a>		<span class="kw">let </span>capacity = refill_rate * capacity_factor;
-<a href=#8 id=8 data-nosnippet>8</a>
-<a href=#9 id=9 data-nosnippet>9</a>		<span class="self">Self </span>{
-<a href=#10 id=10 data-nosnippet>10</a>			capacity,
+<a href=#5 id=5 data-nosnippet>5</a>		<span class="self">Self</span>::With_Clock(
+<a href=#6 id=6 data-nosnippet>6</a>			bytes_per_sec,
+<a href=#7 id=7 data-nosnippet>7</a>			capacity_factor,
+<a href=#8 id=8 data-nosnippet>8</a>			Arc::new(Hosted::Time::System_Clock::New()),
+<a href=#9 id=9 data-nosnippet>9</a>		)
+<a href=#10 id=10 data-nosnippet>10</a>	}
 <a href=#11 id=11 data-nosnippet>11</a>
-<a href=#12 id=12 data-nosnippet>12</a>			last_refill:Instant::now(),
-<a href=#13 id=13 data-nosnippet>13</a>
-<a href=#14 id=14 data-nosnippet>14</a>			refill_rate,
+<a href=#12 id=12 data-nosnippet>12</a>	<span class="doccomment">/// Create a bucket over an injected monotonic clock.
+<a href=#13 id=13 data-nosnippet>13</a>	</span><span class="kw">pub fn </span>With_Clock(
+<a href=#14 id=14 data-nosnippet>14</a>		bytes_per_sec:u64,
 <a href=#15 id=15 data-nosnippet>15</a>
-<a href=#16 id=16 data-nosnippet>16</a>			tokens:capacity,
-<a href=#17 id=17 data-nosnippet>17</a>		}
-<a href=#18 id=18 data-nosnippet>18</a>	}
-<a href=#19 id=19 data-nosnippet>19</a>}
-<a href=#20 id=20 data-nosnippet>20</a>
-<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>std::time::{Duration, Instant};
-<a href=#22 id=22 data-nosnippet>22</a>
-<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use crate</span>::{Downloader::RateLimit::Struct, <span class="prelude-ty">Result</span>};
+<a href=#16 id=16 data-nosnippet>16</a>		capacity_factor:f64,
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a>		Clock:Arc&lt;<span class="kw">dyn </span>Hosted::Time::Clock&gt;,
+<a href=#19 id=19 data-nosnippet>19</a>	) -&gt; <span class="self">Self </span>{
+<a href=#20 id=20 data-nosnippet>20</a>		<span class="kw">let </span>refill_rate = bytes_per_sec <span class="kw">as </span>f64;
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a>		<span class="kw">let </span>capacity = refill_rate * capacity_factor;
+<a href=#23 id=23 data-nosnippet>23</a>
+<a href=#24 id=24 data-nosnippet>24</a>		<span class="kw">let </span>Now = Clock.Uptime();
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a>		<span class="self">Self </span>{ capacity, Clock, last_refill:Now, refill_rate, tokens:capacity }
+<a href=#27 id=27 data-nosnippet>27</a>	}
+<a href=#28 id=28 data-nosnippet>28</a>}
+<a href=#29 id=29 data-nosnippet>29</a>
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>std::{sync::Arc, time::Duration};
+<a href=#31 id=31 data-nosnippet>31</a>
+<a href=#32 id=32 data-nosnippet>32</a><span class="kw">use </span>Hosted::Time::Clock <span class="kw">as _</span>;
+<a href=#33 id=33 data-nosnippet>33</a>
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">use crate</span>::{Downloader::RateLimit::Struct, <span class="prelude-ty">Result</span>};
 </code></pre></div></section></main></body></html>

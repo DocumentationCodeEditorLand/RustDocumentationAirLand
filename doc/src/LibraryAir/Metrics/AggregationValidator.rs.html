@@ -25,14 +25,17 @@
 <a href=#25 id=25 data-nosnippet>25</a><span class="doccomment">/// Time of the last accepted sample and the window checked by `validate`.
 <a href=#26 id=26 data-nosnippet>26</a></span><span class="attr">#[derive(Debug)]
 <a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>Struct {
-<a href=#28 id=28 data-nosnippet>28</a>	<span class="doccomment">/// Time of the last accepted sample.
-<a href=#29 id=29 data-nosnippet>29</a>	</span><span class="kw">pub</span>(<span class="kw">crate</span>) last_timestamp:Instant,
+<a href=#28 id=28 data-nosnippet>28</a>	<span class="doccomment">/// Monotonic uptime of the last accepted sample.
+<a href=#29 id=29 data-nosnippet>29</a>	</span><span class="kw">pub</span>(<span class="kw">crate</span>) last_timestamp:Duration,
 <a href=#30 id=30 data-nosnippet>30</a>
-<a href=#31 id=31 data-nosnippet>31</a>	<span class="doccomment">/// Window after which `validate` warns and resets `last_timestamp`.
-<a href=#32 id=32 data-nosnippet>32</a>	</span><span class="kw">pub</span>(<span class="kw">crate</span>) validation_window:Duration,
-<a href=#33 id=33 data-nosnippet>33</a>}
-<a href=#34 id=34 data-nosnippet>34</a>
-<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>std::time::{Duration, Instant};
-<a href=#36 id=36 data-nosnippet>36</a>
-<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span><span class="kw">crate</span>::dev_log;
+<a href=#31 id=31 data-nosnippet>31</a>	<span class="doccomment">/// Monotonic clock the window is measured on.
+<a href=#32 id=32 data-nosnippet>32</a>	</span><span class="kw">pub</span>(<span class="kw">crate</span>) Clock:Hosted::Time::System_Clock,
+<a href=#33 id=33 data-nosnippet>33</a>
+<a href=#34 id=34 data-nosnippet>34</a>	<span class="doccomment">/// Window after which `validate` warns and resets `last_timestamp`.
+<a href=#35 id=35 data-nosnippet>35</a>	</span><span class="kw">pub</span>(<span class="kw">crate</span>) validation_window:Duration,
+<a href=#36 id=36 data-nosnippet>36</a>}
+<a href=#37 id=37 data-nosnippet>37</a>
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>std::time::{Duration, Instant};
+<a href=#39 id=39 data-nosnippet>39</a>
+<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span><span class="kw">crate</span>::dev_log;
 </code></pre></div></section></main></body></html>

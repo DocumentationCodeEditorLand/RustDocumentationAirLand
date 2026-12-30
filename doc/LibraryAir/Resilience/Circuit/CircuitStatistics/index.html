@@ -2,8 +2,8 @@
 <ul>
 <li><code>CircuitStatistics { Name, State, Failures, Successes, StateTransitions, LastFailureTime }</code>: snapshot of breaker state and counters.</li>
 <li>Serializes <code>name</code>, <code>state</code>, <code>failures</code>, <code>successes</code> and
-<code>state_transitions</code>; <code>LastFailureTime</code> is skipped because <code>Instant</code> is not
-serializable.</li>
+<code>state_transitions</code>; <code>LastFailureTime</code> is skipped because it is a
+process-local monotonic uptime reading, not a wall timestamp.</li>
 <li>Deserialization requires all five serialized fields and refuses a map
 missing any of them (mechanism: <code>de::Error::missing_field</code>); unknown keys
 are ignored and <code>LastFailureTime</code> is set to <code>None</code>.</li>

@@ -83,7 +83,7 @@
 <a href=#83 id=83 data-nosnippet>83</a>		Box::new(<span class="kw">move </span>|<span class="prelude-ty">Result</span>| {
 <a href=#84 id=84 data-nosnippet>84</a>			<span class="kw">match </span><span class="prelude-ty">Result </span>{
 <a href=#85 id=85 data-nosnippet>85</a>				<span class="prelude-val">Ok</span>(entry) =&gt; {
-<a href=#86 id=86 data-nosnippet>86</a>					<span class="kw">let </span>Is_Dir = entry
+<a href=#86 id=86 data-nosnippet>86</a>					<span class="kw">let </span>Is_Directory = entry
 <a href=#87 id=87 data-nosnippet>87</a>						.file_type()
 <a href=#88 id=88 data-nosnippet>88</a>						.map(|ft| ft.is_dir())
 <a href=#89 id=89 data-nosnippet>89</a>						.unwrap_or(<span class="bool-val">false</span>);
@@ -94,7 +94,7 @@
 <a href=#94 id=94 data-nosnippet>94</a>						.unwrap_or(<span class="bool-val">false</span>);
 <a href=#95 id=95 data-nosnippet>95</a>
 <a href=#96 id=96 data-nosnippet>96</a>					<span class="comment">// Prune an excluded directory; skip an excluded file.
-<a href=#97 id=97 data-nosnippet>97</a>					</span><span class="kw">if </span>Is_Dir {
+<a href=#97 id=97 data-nosnippet>97</a>					</span><span class="kw">if </span>Is_Directory {
 <a href=#98 id=98 data-nosnippet>98</a>						<span class="kw">if </span>MatchesExclude(<span class="kw-2">&amp;</span>Root, entry.path(), <span class="kw-2">&amp;</span>Excludes) {
 <a href=#99 id=99 data-nosnippet>99</a>							<span class="kw">return </span>ignore::WalkState::Skip;
 <a href=#100 id=100 data-nosnippet>100</a>						}

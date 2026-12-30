@@ -14,27 +14,30 @@
 <a href=#14 id=14 data-nosnippet>14</a>}
 <a href=#15 id=15 data-nosnippet>15</a>
 <a href=#16 id=16 data-nosnippet>16</a><span class="doccomment">/// The static credential patterns compiled once per process.
-<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">static </span>Patterns:LazyLock&lt;Vec&lt;(Regex, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str)&gt;&gt; = LazyLock::new(|| {
-<a href=#18 id=18 data-nosnippet>18</a>	[
-<a href=#19 id=19 data-nosnippet>19</a>		(<span class="string">r"(?i)password[=:]\S+"</span>, <span class="string">"password=[REDACTED]"</span>),
-<a href=#20 id=20 data-nosnippet>20</a>		(<span class="string">r"(?i)token[=:]\S+"</span>, <span class="string">"token=[REDACTED]"</span>),
-<a href=#21 id=21 data-nosnippet>21</a>		(<span class="string">r"(?i)secret[=:]\S+"</span>, <span class="string">"secret=[REDACTED]"</span>),
-<a href=#22 id=22 data-nosnippet>22</a>		(<span class="string">r"(?i)(api|private)[_-]?key[=:]\S+"</span>, <span class="string">"api_key=[REDACTED]"</span>),
-<a href=#23 id=23 data-nosnippet>23</a>		(
-<a href=#24 id=24 data-nosnippet>24</a>			<span class="string">r"(?i)authorization[=[:space:]]+Bearer[[:space:]]+\S+"</span>,
-<a href=#25 id=25 data-nosnippet>25</a>			<span class="string">"Authorization: Bearer ***"</span>,
-<a href=#26 id=26 data-nosnippet>26</a>		),
-<a href=#27 id=27 data-nosnippet>27</a>	]
-<a href=#28 id=28 data-nosnippet>28</a>	.into_iter()
-<a href=#29 id=29 data-nosnippet>29</a>	.filter_map(|(pattern, replacement)| {
-<a href=#30 id=30 data-nosnippet>30</a>		Regex::new(pattern).ok().map(|Each| (Each, replacement))
-<a href=#31 id=31 data-nosnippet>31</a>	})
-<a href=#32 id=32 data-nosnippet>32</a>	.collect()
-<a href=#33 id=33 data-nosnippet>33</a>});
-<a href=#34 id=34 data-nosnippet>34</a>
-<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>std::sync::LazyLock;
-<a href=#36 id=36 data-nosnippet>36</a>
-<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>regex::Regex;
-<a href=#38 id=38 data-nosnippet>38</a>
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">use </span><span class="kw">crate</span>::Tracing::TraceGenerator::Struct;
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">static </span>Patterns:LazyLock&lt;Vec&lt;(Arc&lt;Regex&gt;, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str)&gt;&gt; =
+<a href=#18 id=18 data-nosnippet>18</a>	LazyLock::new(|| {
+<a href=#19 id=19 data-nosnippet>19</a>		[
+<a href=#20 id=20 data-nosnippet>20</a>			(<span class="string">r"(?i)password[=:]\S+"</span>, <span class="string">"password=[REDACTED]"</span>),
+<a href=#21 id=21 data-nosnippet>21</a>			(<span class="string">r"(?i)token[=:]\S+"</span>, <span class="string">"token=[REDACTED]"</span>),
+<a href=#22 id=22 data-nosnippet>22</a>			(<span class="string">r"(?i)secret[=:]\S+"</span>, <span class="string">"secret=[REDACTED]"</span>),
+<a href=#23 id=23 data-nosnippet>23</a>			(<span class="string">r"(?i)(api|private)[_-]?key[=:]\S+"</span>, <span class="string">"api_key=[REDACTED]"</span>),
+<a href=#24 id=24 data-nosnippet>24</a>			(
+<a href=#25 id=25 data-nosnippet>25</a>				<span class="string">r"(?i)authorization[=[:space:]]+Bearer[[:space:]]+\S+"</span>,
+<a href=#26 id=26 data-nosnippet>26</a>				<span class="string">"Authorization: Bearer ***"</span>,
+<a href=#27 id=27 data-nosnippet>27</a>			),
+<a href=#28 id=28 data-nosnippet>28</a>		]
+<a href=#29 id=29 data-nosnippet>29</a>		.into_iter()
+<a href=#30 id=30 data-nosnippet>30</a>		.filter_map(|(pattern, replacement)| {
+<a href=#31 id=31 data-nosnippet>31</a>			Hosted::Regex::Cache::Fn(pattern)
+<a href=#32 id=32 data-nosnippet>32</a>				.ok()
+<a href=#33 id=33 data-nosnippet>33</a>				.map(|Each| (Each, replacement))
+<a href=#34 id=34 data-nosnippet>34</a>		})
+<a href=#35 id=35 data-nosnippet>35</a>		.collect()
+<a href=#36 id=36 data-nosnippet>36</a>	});
+<a href=#37 id=37 data-nosnippet>37</a>
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>std::sync::{Arc, LazyLock};
+<a href=#39 id=39 data-nosnippet>39</a>
+<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span>regex::Regex;
+<a href=#41 id=41 data-nosnippet>41</a>
+<a href=#42 id=42 data-nosnippet>42</a><span class="kw">use </span><span class="kw">crate</span>::Tracing::TraceGenerator::Struct;
 </code></pre></div></section></main></body></html>

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"mod":["AttemptDaemonConnection","AttemptDaemonConnectionWithRetry","ConfigSections","ConfigurationSectionUpdates","ConnectDaemonProvider","HandleCommand","ValidateCommand"]};

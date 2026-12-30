@@ -16,7 +16,7 @@
 <a href=#16 id=16 data-nosnippet>16</a>				}
 <a href=#17 id=17 data-nosnippet>17</a>
 <a href=#18 id=18 data-nosnippet>18</a>				<span class="comment">// Debounce: wait before processing the request
-<a href=#19 id=19 data-nosnippet>19</a>				</span><span class="kw">let </span>now = Instant::now();
+<a href=#19 id=19 data-nosnippet>19</a>				</span><span class="kw">let </span>now = manager.Clock.Uptime();
 <a href=#20 id=20 data-nosnippet>20</a>
 <a href=#21 id=21 data-nosnippet>21</a>				<span class="kw">let </span>debounce_delay = <span class="kw-2">*</span>manager.debounce_delay.read().<span class="kw">await</span>;
 <a href=#22 id=22 data-nosnippet>22</a>
@@ -26,7 +26,7 @@
 <a href=#26 id=26 data-nosnippet>26</a>
 <a href=#27 id=27 data-nosnippet>27</a>					<span class="kw">match </span><span class="kw-2">*</span>last_change {
 <a href=#28 id=28 data-nosnippet>28</a>						<span class="prelude-val">Some</span>(last) =&gt; {
-<a href=#29 id=29 data-nosnippet>29</a>							<span class="kw">if </span>now.duration_since(last) &lt; debounce_delay {
+<a href=#29 id=29 data-nosnippet>29</a>							<span class="kw">if </span>now.saturating_sub(last) &lt; debounce_delay {
 <a href=#30 id=30 data-nosnippet>30</a>								<span class="kw">continue</span>; <span class="comment">// Skip, too soon since last change
 <a href=#31 id=31 data-nosnippet>31</a>							</span>}
 <a href=#32 id=32 data-nosnippet>32</a>						},

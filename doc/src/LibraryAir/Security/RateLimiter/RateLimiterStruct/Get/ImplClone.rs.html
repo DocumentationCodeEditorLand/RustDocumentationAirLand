@@ -6,24 +6,26 @@
 <a href=#6 id=6 data-nosnippet>6</a>
 <a href=#7 id=7 data-nosnippet>7</a>			client_buckets:<span class="self">self</span>.client_buckets.clone(),
 <a href=#8 id=8 data-nosnippet>8</a>
-<a href=#9 id=9 data-nosnippet>9</a>			config:<span class="self">self</span>.config.clone(),
+<a href=#9 id=9 data-nosnippet>9</a>			Clock:<span class="self">self</span>.Clock.clone(),
 <a href=#10 id=10 data-nosnippet>10</a>
-<a href=#11 id=11 data-nosnippet>11</a>			ip_buckets:<span class="self">self</span>.ip_buckets.clone(),
-<a href=#12 id=12 data-nosnippet>12</a>		}
-<a href=#13 id=13 data-nosnippet>13</a>	}
-<a href=#14 id=14 data-nosnippet>14</a>}
-<a href=#15 id=15 data-nosnippet>15</a>
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>std::{sync::Arc, time::Duration};
+<a href=#11 id=11 data-nosnippet>11</a>			config:<span class="self">self</span>.config.clone(),
+<a href=#12 id=12 data-nosnippet>12</a>
+<a href=#13 id=13 data-nosnippet>13</a>			ip_buckets:<span class="self">self</span>.ip_buckets.clone(),
+<a href=#14 id=14 data-nosnippet>14</a>		}
+<a href=#15 id=15 data-nosnippet>15</a>	}
+<a href=#16 id=16 data-nosnippet>16</a>}
 <a href=#17 id=17 data-nosnippet>17</a>
-<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>bbtree::BBTreeMap;
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>std::{sync::Arc, time::Duration};
 <a href=#19 id=19 data-nosnippet>19</a>
-<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use crate</span>::{
-<a href=#21 id=21 data-nosnippet>21</a>	<span class="prelude-ty">Result</span>,
-<a href=#22 id=22 data-nosnippet>22</a>	Security::{
-<a href=#23 id=23 data-nosnippet>23</a>		RateLimitConfig::Struct <span class="kw">as </span>RateLimitConfig,
-<a href=#24 id=24 data-nosnippet>24</a>		RateLimitStatus::Struct <span class="kw">as </span>RateLimitStatus,
-<a href=#25 id=25 data-nosnippet>25</a>		RateLimiter::RateLimiterStruct::Struct,
-<a href=#26 id=26 data-nosnippet>26</a>		TokenBucket::Struct <span class="kw">as </span>TokenBucket,
-<a href=#27 id=27 data-nosnippet>27</a>	},
-<a href=#28 id=28 data-nosnippet>28</a>};
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>bbtree::BBTreeMap;
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use crate</span>::{
+<a href=#23 id=23 data-nosnippet>23</a>	<span class="prelude-ty">Result</span>,
+<a href=#24 id=24 data-nosnippet>24</a>	Security::{
+<a href=#25 id=25 data-nosnippet>25</a>		RateLimitConfig::Struct <span class="kw">as </span>RateLimitConfig,
+<a href=#26 id=26 data-nosnippet>26</a>		RateLimitStatus::Struct <span class="kw">as </span>RateLimitStatus,
+<a href=#27 id=27 data-nosnippet>27</a>		RateLimiter::RateLimiterStruct::Struct,
+<a href=#28 id=28 data-nosnippet>28</a>		TokenBucket::Struct <span class="kw">as </span>TokenBucket,
+<a href=#29 id=29 data-nosnippet>29</a>	},
+<a href=#30 id=30 data-nosnippet>30</a>};
 </code></pre></div></section></main></body></html>
