@@ -1,4 +1,4 @@
-# [Air][Air] 🪁 - Rust documentation
+# [`Air`][Air] 🪁 - Rust documentation
 
 The generated `rustdoc` tree for the [`Air`][Air] 🪁 Element of
 [Land][Land] 🏞️, published as its API reference.
